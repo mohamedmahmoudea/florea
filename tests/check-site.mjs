@@ -224,7 +224,7 @@ check('footer-credit', () => {
   const errors = [];
   for (const f of ['index.html', 'product.html', 'track.html', ...SUBPAGES]) {
     const rel = /^(en\/)?index\.html$/.test(f) ? 'noopener' : 'nofollow noopener', [label, name] = f.startsWith('en/') ? ['Designed & developed by', 'Mohamed Mahmoud'] : ['تصميم وتطوير:', 'محمد محمود'];
-    const line = `<p class="made"><span data-i18n="f_made">${label}</span> <a href="https://eng-mohamed-elsayedahmed.github.io/portfolio/" target="_blank" rel="${rel}" data-i18n="f_maker">${name}</a></p></div>\n</footer>`;
+    const line = `<p class="made"><span data-i18n="f_made">${label}</span> <a href="https://mohamedmahmoudea.github.io/portfolio/" target="_blank" rel="${rel}" data-i18n="f_maker">${name}</a></p></div>\n</footer>`;
     if (!read(f).replace(/\r/g, '').includes(line)) errors.push(`${f}: the footer must end with the credit line, rel="${rel}"`);
   }
   return errors;

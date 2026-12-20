@@ -67,7 +67,7 @@ const storeLd = lang => ({
 });
 const homeLd = lang => [
   ld({ "@context": "https://schema.org", "@type": "WebSite", "@id": `${siteUrl}/#website`, name: brand[lang], alternateName: names(lang), url: `${siteUrl}/`, inLanguage: ["ar", "en"], publisher: STORE,
-    creator: { "@type": "Person", name: "Mohamed Mahmoud", url: "https://eng-mohamed-elsayedahmed.github.io/portfolio/" } }),
+    creator: { "@type": "Person", name: "Mohamed Mahmoud", url: "https://mohamedmahmoudea.github.io/portfolio/" } }),
   ld({ "@context": "https://schema.org", "@type": "ItemList", name: lang === "ar" ? "الأكثر طلباً" : EN.shop_title, /* kept in step with the dashboard by renderLoved() in app.js */
     itemListElement: products.filter(p => p.best).map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p[lang], url: pageUrl(lang, `products/${p.id}.html`) })) }, "ld-loved")
 ].join("\n");

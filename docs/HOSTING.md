@@ -1,22 +1,41 @@
 # الاستضافة والرفع — فلوريا
 
-آخر تحديث: 2026-12-14 (المتجر اتنقل على `floreahandmade.com`). عائلة المتاجر: (المشهدين شغالين والسكشن المشترك في الرئيسية مخفي، ومفاتيحها في `backend/.env`؛ نسخة القاعدة قبله: `~/backups/db/florea-before-family-20261213.sql.gz`. النسخ اليومي `~/bin/db-backup.sh` بقى شامل فلوريا: `~/backups/db/florea-YYYY-MM-DD.sql.gz`، آخر 14 يوم، الساعة 3:30 الفجر؛ الصور المرفوعة مش ضمنه). **الموقع شغّال على `https://floreahandmade.com`** لحد ما يتشترى دومين خاص.
+آخر تحديث: 2026-12-20 (الكود بقى بيوصل من ريبو على السيرفر زي سمو ورفيق، مش من GitHub). عائلة المتاجر: (المشهدين شغالين والسكشن المشترك في الرئيسية مخفي، ومفاتيحها في `backend/.env`؛ نسخة القاعدة قبله: `~/backups/db/florea-before-family-20261213.sql.gz`. النسخ اليومي `~/bin/db-backup.sh` بقى شامل فلوريا: `~/backups/db/florea-YYYY-MM-DD.sql.gz`، آخر 14 يوم، الساعة 3:30 الفجر؛ الصور المرفوعة مش ضمنه). **الموقع شغّال على `https://floreahandmade.com`** لحد ما يتشترى دومين خاص.
 مفيش أي كلمة سر في الملف ده.
 
 | البند | القيمة |
 |---|---|
 | الاستضافة | نفس حساب سمو ورفيق: IT Plus، باقة Business، حساب cPanel `rafeeq63`، السيرفر `server.host-in.net` (95.216.111.103) |
 | الدومين | `floreahandmade.com` (Spaceship، لحد 2027-12-13، nameservers `ns1/ns2.host-in.net`)، addon domain على نفس المجلد `/home/rafeeq63/florea` (هو نفسه الريبو). العنوان الأول `florea.rafeeqbooks.com` و`www` بيتحولوا 301 من `.htaccess`، **فسيب الصب دومين القديم شغال**. اللوحة والـ API على `admin.floreahandmade.com` |
-| الكود | cPanel → Git Version Control، كلون من `https://github.com/m7mdm7moudea-maker/florea.git` (ببلك، فمش محتاج deploy key) على `main` |
+| الكود | `~/florea` كلون على `main` من ريبو bare على السيرفر نفسه: `~/repos/florea.git` (نفس طريقة سمو ورفيق، من 2026-12-20). GitHub (`mohamedmahmoudea/florea`) نسخة الشغل بس، والسيرفر مش بيسحب منه |
+| SSH | حساب `rafeeq63` بورت 22022 بمفتاح المتاجر على جهاز صاحب المشروع: `~/.ssh/id_ed25519_sumu`. **مدخل `itplus` ميتستخدمش** |
 | SSL | Let's Encrypt من AutoSSL، بيتجدد لوحده (الصب دومين كان مستبعد من AutoSSL، واتشال من الاستبعاد) |
 | الحماية | `.htaccess` في الريبو: https بس، ومجلدات `docs` و`scripts` و`tests` و`.git` و`.claude` والملفات المخفية و`README.md` بترجّع 404/403 |
 | نسخة احتياطية | `~/florea-setup-backup` و`~/florea-cpanel-htaccess.bak`: ملفات cPanel الافتراضية اللي اتشالت وقت الإعداد (موقع ثابت، مش محتاج PHP) |
 
 ## الرفع (كل تحديث)
-1. `git push origin main` من الجهاز (GitHub Pages بيتحدث لوحده كمان).
-2. cPanel → Git Version Control → `florea` → Manage → Pull or Deploy → **Update from Remote**، وبعدها **Deploy HEAD Commit** (لازم مع كل رفع: آخر خطوة فيه بتولّد صفحات المنتجات، شوف «صفحات المنتجات» تحت).
-   أو من API الجلسة: `VersionControl/update?repository_root=/home/rafeeq63/florea&branch=main`.
-3. اتأكد: `curl -I https://floreahandmade.com/` (200)، و`curl -I https://floreahandmade.com/docs/HOSTING.md` (404).
+من جهاز صاحب المشروع. `stores` تحت = `rafeeq63@95.216.111.103` بورت 22022 بالمفتاح `id_ed25519_sumu`:
+
+```bash
+git push origin main && git push stores:repos/florea.git main
+ssh stores 'bash -s' <<'EOF'
+set -e
+cd ~/florea && git pull --ff-only --autostash
+cd backend && P=/opt/cpanel/ea-php83/root/usr/bin/php
+$P /opt/cpanel/composer/bin/composer install --no-dev --optimize-autoloader --no-interaction
+$P artisan florea:init-env && $P artisan migrate --force && $P artisan florea:import-catalog --if-empty
+[ -L public/storage ] || $P artisan storage:link
+$P artisan florea:prune-uploads
+$P artisan config:cache && $P artisan route:cache && $P artisan view:cache
+$P artisan family:sync && $P artisan florea:build-pages
+EOF
+```
+
+- دي نفس خطوات `.cpanel.yml` وبنفس الترتيب. آخر خطوة لازم مع كل رفع، لأنها بتولّد صفحات المنتجات.
+- `--autostash` علشان cPanel بيزوّد بلوكين في آخر `.htaccess` على السيرفر. `php.ini` و`.user.ini` و`error_log` متسجّلين في `.git/info/exclude`.
+- لو فيه migration جديد، خد نسخة من القاعدة الأول في `~/backups/db`.
+- اتأكد: `curl -I https://floreahandmade.com/` (200)، و`curl -I https://admin.floreahandmade.com/up` (200)، و`curl -I https://floreahandmade.com/docs/HOSTING.md` (404).
+- **الرجوع للطريقة القديمة:** `git -C ~/florea remote set-url origin https://github.com/mohamedmahmoudea/florea.git`.
 
 ## Google Search Console
 `https://floreahandmade.com/` متضاف من 2026-12-14 على حساب المتاجر (نفس ملف الإثبات `google2d6feb7a4576a663.html`، **ما يتمسحش**)، وخريطة الموقع متبعتة، و«Change of address» من `florea.rafeeqbooks.com` متسجّل. سيب تحويل 301 شغال سنة على الأقل.
@@ -29,11 +48,8 @@
   - نسيان كلمة السر: العميل بيكلّم المحل واتساب، والأدمن يفتح «المزيد ← العملاء ← العميل» ويدوس «اعمل كلمة سر مؤقتة» (بتظهر مرة واحدة وكل أجهزته بتخرج)، ويبعتهاله، وهو يغيّرها من «حسابي».
   - أول deploy بعد الميزة دي: `migrate --force` بيعمل جدولين جداد (`customers` و`customer_tokens`) وعمود `customer_id` فاضي في `orders`، ومفيش تعديل على بيانات موجودة. والـ `config:cache` اللي في `.cpanel.yml` بيقرا إعداد الـ CORS الجديد.
 - **`.env` على السيرفر بس:** `/home/rafeeq63/florea/backend/.env`، بيتعمل مرة واحدة من `backend/.env.production.example` (مفيش أسرار في git). أول deploy بيولّد `APP_KEY` و`SETUP_TOKEN` لوحده بـ `php artisan florea:init-env` (بيملّي الفاضي بس ومابيطبعش ولا بيغيّر قيمة موجودة). `DB_PASSWORD` بيتكتب على السيرفر بس. لو `.env` مش موجود الـ deploy بيقف قبل `migrate`.
-- **الرفع (كل تحديث):**
-  1. `git push origin main` من الجهاز.
-  2. cPanel → Git Version Control → `florea` → Manage → Pull or Deploy → **Update from Remote**.
-  3. بعدها **Deploy HEAD Commit**: بيشغّل `.cpanel.yml` (composer install، `florea:init-env`، `migrate --force`، استيراد الكتالوج لو القاعدة فاضية، `storage:link` لو مش موجود، تنضيف الصور اليتيمة `florea:prune-uploads`، وبعدين `config:cache` و`route:cache` و`view:cache`).
-- **أي تعديل في `.env` محتاج Deploy HEAD Commit تاني**، لأن الـ config بيتعمله cache وبيفضل بالقيم القديمة لحد ما يتعمل من جديد.
+- **الرفع:** قسم «الرفع (كل تحديث)» فوق.
+- **أي تعديل في `.env` محتاج `php artisan config:cache` بعده**، لأن الـ config بيتعمله cache وبيفضل بالقيم القديمة لحد ما يتعمل من جديد.
 - **لوج الـ deploy:** `~/.cpanel/logs/` (أحدث ملف `build.log`)، ولوج اللوحة في `backend/storage/logs/`.
 - **أول أدمن:** من `/admin/setup?token=` بـ `SETUP_TOKEN` اللي اتولّد في `.env`، وMohamed بيكتب الباسوورد بنفسه.
 - **اتأكد بعد الرفع:** `curl -I https://admin.floreahandmade.com/up` (200)، و`curl https://admin.floreahandmade.com/api/catalog` بيرجّع JSON، و`curl -I https://admin.floreahandmade.com/sitemap.xml` (200).
@@ -46,11 +62,7 @@
 - **العنوان الفعلي:** `https://admin.floreahandmade.com`. (من 2026-12-14، بـ `uapi SubDomain addsubdomain` وبعدها `LangPHP php_set_vhost_versions` لأن cPanel بيدّي الصب دومين الجديد PHP 8.2 وبيكتبها في `backend/public/.htaccess` المشترك). القديم `florea-admin.rafeeqbooks.com` بيحوّل `/admin` بـ 301، و`/api` و`/storage` لسه بيردّوا عليه للصفحات المتكاشة، **فما يتمسحش**. الصب دومين مجلده `~/florea/backend/public`، ونسخة PHP `ea-php83`، وشهادة AutoSSL.
 - **القاعدة:** `rafeeq63_florea`، والمستخدم بنفس الاسم، على نفس نظام `rafeeq63_rafeeq` و`rafeeq63_sumu`. الباسوورد اتولّد عشوائي جوه صفحة cPanel، واتكتب في `~/florea/backend/.env` بس. ومحدش شافه.
 - **`.env`:** على السيرفر بس، ومش في git. `florea:init-env` ولّد `APP_KEY` و`SETUP_TOKEN` في أول deploy.
-- **النشر من هنا ورايح:**
-  1. `git push origin main`.
-  2. cPanel، Git Version Control، florea: «Update from Remote»، وبعدها «Deploy HEAD Commit». أو بالـ API: `VersionControl/update` وبعده `VersionControlDeployment/create`.
-  3. «Deploy» بيشغّل `.cpanel.yml`: composer، وmigrate (خصم النسبة بيزوّد عمود `products.discount_percent` فاضي، ومفيش سعر بيتغيّر)، وimport-catalog `--if-empty` (عمره ما يكتب فوق تعديلات اللوحة)، وstorage:link، وprune-uploads، والكاشات.
-  - تعديلات المتجر بس محتاجة «Deploy HEAD Commit» كمان، علشان صفحات المنتجات تتولّد بنسخة الـ CSS/JS الجديدة.
+- **النشر:** قسم «الرفع (كل تحديث)» فوق. `florea:import-catalog --if-empty` عمره ما يكتب فوق تعديلات اللوحة. وتعديلات المتجر بس محتاجة الخطوات كلها كمان، علشان صفحات المنتجات تتولّد بنسخة الـ CSS/JS الجديدة.
 - **cPanel بيعدّل `backend/public/.htaccess` و`.user.ini`** لما نسخة PHP تتغير. النسخ اللي في الريبو مطابقة لكلامه، و`php.ini` و`cgi-bin` متجاهلين. لو اتغيّروا تاني والـ update رفض («could not contact the remote repository»)، رجّع الملفين لنسخة الريبو بـ `Fileman/save_file_content` كـ urlencoded، لأن FormData بيحوّل نهايات السطور لـ CRLF.
 - **صور المشاركة:** المنتجات من `assets/img/og/<id>.jpg` (`php scripts/build-og-images.php`، والعنوان بياخد `?v=` لوحده لما الصورة تتغير)، والأقسام والمناسبات والأدلة وأي منتج صورته مرفوعة من اللوحة بيترسم لهم كارت 1200×630 في `products/share/` وقت التوليد (`App\Support\ShareCard`، نفس الملف في رفيق)، والقديم بيتمسح لوحده. أول توليد بعد تغيير `ShareCard::VERSION` بياخد أقل من دقيقة. `/favicon.ico` قاعدة في `.htaccess`.
 - **رفع صور المنتجات من اللوحة:** `backend/public/admin/photo-fit.js` بيراجع الصورة قبل الرفع: لو مش 4:5 بيكمّل خلفيتها من ألوان أركانها (أو قص، أو زي ما هي) وبيوريها في مقاس المتجر، ولو صغيرة بينبّه. المثال الصح والغلط في `form.blade.php`، ومعاينة المشاركة من `GET admin/products/{id}/share.jpg`. كارت المنتج اللي صورته مرفوعة بقى من أول صورة بس.

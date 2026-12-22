@@ -146,7 +146,7 @@ final class Period
                 $out[$m->format('Y-m')] = $m->format('n/Y');
             }
         } else {
-            for ($d = $this->from; $d->lte($this->to); $d = $d->addDay()) {
+            for ($d = $this->from; $d->lte($this->to); $d = $d->addDay()->startOfDay()) { // a day the clocks go forward starts at 1:00
                 $out[$d->format('Y-m-d')] = $d->format('j/n');
             }
         }

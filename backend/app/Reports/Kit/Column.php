@@ -22,6 +22,7 @@ final class Column
      * @param  int  $width  relative width; also the Excel column width in characters
      * @param  bool  $total  add this column up in the totals row
      * @param  bool  $pdf  false keeps a long column (address, notes) for Excel only
+     * @param  int|null  $most  how many names of a «، » list the PDF shows: a row taller than its page would shrink the whole table
      */
     public function __construct(
         public readonly string $key,
@@ -30,7 +31,19 @@ final class Column
         public readonly int $width = 14,
         public readonly bool $total = false,
         public readonly bool $pdf = true,
+        public readonly ?int $most = null,
     ) {}
+
+    /** The value as the PDF shows it. */
+    public function shown(mixed $value): mixed
+    {
+        $names = $this->most === null || ! is_string($value) ? [] : explode('، ', $value);
+        $left = count($names) - (int) $this->most;
+
+        return $names !== [] && $left > 0
+            ? implode('، ', array_slice($names, 0, $this->most)).' '.str_replace(':n', number_format($left), Brand::current()->label('more'))
+            : $value;
+    }
 
     public function isNumber(): bool
     {

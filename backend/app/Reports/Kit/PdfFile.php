@@ -17,6 +17,9 @@ final class PdfFile
     /** A table longer than this is cut in the PDF with a line that says so; the Excel file always has every row. */
     public const MAX_ROWS = 1500;
 
+    /** An A3 page has every column of the Excel file, and 1500 such rows need more memory than a report is given (Download). */
+    public const MAX_ROWS_A3 = 800;
+
     /** How wide a table may be (its columns' widths added up) before the page is turned on its side. */
     private const UPRIGHT = ['a3' => 175, 'a4' => 122, 'a5' => 84];
 
@@ -158,6 +161,7 @@ final class PdfFile
     private function section(Mpdf $pdf, Section $section, bool $all): void
     {
         $columns = $this->columns($section, $all);
+        $max = $all ? self::MAX_ROWS_A3 : self::MAX_ROWS;
         $totals = [];
         foreach ($columns as $column) {
             if ($column->total) {
@@ -169,14 +173,14 @@ final class PdfFile
         $count = 0;
         $rows = [];
         foreach ($section->rows as $row) {
-            if ($known && $count === self::MAX_ROWS) {
+            if ($known && $count === $max) {
                 break;
             }
             $count++;
             foreach ($totals as $key => $_) {
                 $totals[$key] += (float) ($row[$key] ?? 0);
             }
-            if ($count <= self::MAX_ROWS) {
+            if ($count <= $max) {
                 $rows[] = $row;
             }
         }
@@ -193,7 +197,7 @@ final class PdfFile
 
         $this->html($pdf, view('report.pdf-table', [
             'section' => $section, 'columns' => $columns, 'rows' => $rows, 'totals' => $totals,
-            'count' => $count, 'cut' => $count > self::MAX_ROWS, 'max' => self::MAX_ROWS, 'brand' => $this->brand,
+            'count' => $count, 'cut' => $count > $max, 'max' => $max, 'brand' => $this->brand,
             'span' => array_sum(array_map(fn (Column $c) => $c->width, $columns)),
         ])->render());
     }

@@ -84,6 +84,32 @@ class KitTest extends TestCase
         unlink($pdf);
     }
 
+    public function test_an_a3_page_with_every_column_stops_sooner(): void
+    {
+        $read = 0;
+        $rows = (function () use (&$read) {
+            while (true) {
+                yield ['n' => ++$read];
+            }
+        })();
+        $pdf = (new PdfFile)->report(new Report('long', 'طويل', '2026', [], [
+            new Section('صفوف', [new Column('n', 'رقم', Column::INT)], $rows, count: 90000),
+        ]), 'a3');
+
+        $this->assertLessThanOrEqual(PdfFile::MAX_ROWS_A3 + 1, $read);
+        unlink($pdf);
+    }
+
+    public function test_a_list_longer_than_the_page_can_take_is_cut_in_the_pdf(): void
+    {
+        $codes = new Column('codes', 'الطلبات', most: 2);
+        $this->assertSame('#1، #2', $codes->shown('#1، #2'));
+        $this->assertSame('#1، #2 '.str_replace(':n', '3', config('brand.labels.more')), $codes->shown('#1، #2، #3، #4، #5'));
+        $this->assertStringContainsString(':n', config('brand.labels.more'));
+        $this->assertNull($codes->shown(null));
+        $this->assertSame('أ، ب، ج', (new Column('name', 'الاسم'))->shown('أ، ب، ج'));
+    }
+
     public function test_a_name_copied_with_hidden_direction_marks_still_prints(): void
     {
         $rows = [['n' => "وجد وحيدًا \u{202C}"], ['n' => "\u{2067}مريم\u{2069}"], ['n' => "Sara \u{202C}"]];

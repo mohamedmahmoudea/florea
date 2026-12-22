@@ -173,6 +173,17 @@ class DailyReportsTest extends TestCase
         $this->assertCount(22, self::rows(MonthsReport::make(Period::of('all')))); // from the first order's month
     }
 
+    public function test_a_chart_that_starts_on_the_day_the_clocks_go_forward_keeps_its_last_day(): void
+    {
+        Carbon::setTestNow('2027-05-06 12:00:00');
+        CarbonImmutable::setTestNow('2027-05-06 12:00:00');
+        $this->sold('2027-04-30 23:30:00', 'delivered');
+        $this->sold('2027-05-06 10:00:00', 'delivered');
+        $points = OrdersReport::make(Period::of('last7'), [])->chart['points'];
+        $this->assertCount(7, $points);
+        $this->assertSame([300, 0, 0, 0, 0, 0, 300], array_column($points, 'value'));
+    }
+
     public function test_the_new_periods_are_on_the_page(): void
     {
         $this->actingAs(User::factory()->create());

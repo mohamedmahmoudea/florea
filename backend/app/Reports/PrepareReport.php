@@ -69,7 +69,7 @@ final class PrepareReport
                 new Column('waiting', 'لسه متأكدش', Column::INT, 10, total: true),
                 new Column('due', 'أقرب ميعاد', Column::DATE, 12),
                 new Column('rush', 'مستعجل', width: 10),
-                new Column('codes', 'الطلبات', width: 24),
+                new Column('codes', 'الطلبات', width: 24, most: 40),
             ], $rows),
             new Section('المواعيد', [
                 new Column('due', 'التسليم يوم', Column::DATE, 12),

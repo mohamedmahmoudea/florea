@@ -71,7 +71,7 @@ final class OrderInvoice
 
     private static function colors(OrderItem $i): ?string
     {
-        $colors = $i->colors ?: implode('، ', (array) ($i->spec['colors'] ?? []));
+        $colors = $i->colorsLine();
 
         return $colors !== '' ? 'الألوان: '.$colors : null;
     }

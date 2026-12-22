@@ -94,6 +94,7 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
         Route::get('reports/products', [ReportController::class, 'products'])->name('reports.products');
         Route::get('reports/profit', [ReportController::class, 'profit'])->name('reports.profit');
         Route::get('orders/{order}/invoice', [ReportController::class, 'invoice'])->whereNumber('order')->name('orders.invoice');
+        Route::get('orders/{order}/invoice/print', [OrderController::class, 'printInvoice'])->whereNumber('order')->name('orders.invoice.print');
     });
 
     // «الميلات»: the switches, the two addresses and the last sends (App\Mail\ShopMails)

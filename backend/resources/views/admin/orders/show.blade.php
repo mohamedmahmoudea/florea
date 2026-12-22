@@ -12,7 +12,7 @@
     <h1><span class="code">{{ $order->code }}</span></h1>
     <p class="lede">{{ $order->source->label() }} · اتسجّل {{ Fmt::date($order->created_at) }}</p>
   </div>
-  <div class="actions"><a class="btn btn--sm" href="{{ url('/admin/orders/'.$order->id.'/invoice') }}">فاتورة PDF</a><a class="btn btn--sm" href="{{ url('/admin/orders') }}">رجوع للطلبات</a></div>
+  <div class="actions"><a class="btn btn--sm btn--primary" href="{{ url('/admin/orders/'.$order->id.'/invoice/print') }}">طباعة الفاتورة</a><a class="btn btn--sm" href="{{ url('/admin/orders/'.$order->id.'/invoice') }}">فاتورة PDF</a><a class="btn btn--sm" href="{{ url('/admin/orders') }}">رجوع للطلبات</a></div>
 </div>
 
 <section class="card stack" aria-labelledby="h-status">

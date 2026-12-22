@@ -202,4 +202,56 @@ class OrdersTest extends TestCase
         }
         $this->get('/admin/orders?sort=due&page=2')->assertOk()->assertSee('FL-0032')->assertDontSee('FL-0002');
     }
+
+    public function test_admin_changes_an_items_colours(): void
+    {
+        $o = $this->order('FL-0001');
+        $item = $o->items()->first();
+        $url = "/admin/orders/{$o->id}/items/{$item->id}";
+        $this->actingAs($this->admin);
+
+        $this->patchJson($url, ['colors' => '  أبيض بدل أسود  ', 'qty' => 2])->assertOk();
+        $this->assertSame('أبيض بدل أسود', $item->fresh()->colors);
+        $this->assertStringContainsString('من «وردي وكريمي» لـ «أبيض بدل أسود»', $o->events()->sole()->note);
+        $this->get("/admin/orders/{$o->id}")->assertOk()->assertSee('أبيض بدل أسود')->assertSee('عدّل الألوان والسعر والكمية والتكلفة');
+
+        $this->patchJson($url, ['colors' => ''])->assertOk();
+        $this->assertNull($item->fresh()->colors);
+        $this->patchJson($url, ['colors' => str_repeat('ا', 256)])->assertStatus(422);
+    }
+
+    public function test_builder_colours_are_kept_until_changed(): void
+    {
+        $o = $this->order('FL-0001');
+        $item = $o->items()->first();
+        $item->update(['colors' => null, 'spec' => ['type' => '', 'colors' => ['أسود', 'روز'], 'occ' => 'عيد ميلاد']]);
+        $url = "/admin/orders/{$o->id}/items/{$item->id}";
+        $this->actingAs($this->admin);
+
+        // saving the form without touching the prefilled colours changes nothing
+        $this->patchJson($url, ['colors' => 'أسود، روز', 'qty' => 3])->assertOk();
+        $this->assertNull($item->fresh()->colors);
+        $this->assertSame(['أسود', 'روز'], $item->fresh()->spec['colors']);
+        $this->assertSame(0, $o->events()->where('note', 'like', '%ألوان%')->count());
+
+        $this->patchJson($url, ['colors' => 'أبيض'])->assertOk();
+        $this->assertSame('أبيض', $item->fresh()->colors);
+        $this->assertSame([], $item->fresh()->spec['colors']);
+        $this->assertSame('عيد ميلاد', $item->fresh()->spec['occ']);
+        $this->get("/admin/orders/{$o->id}")->assertOk()->assertDontSee('أسود، روز</p>', false);
+    }
+
+    public function test_printable_invoice(): void
+    {
+        $o = $this->order('FL-0007', ['notes' => 'سر داخلي']);
+        $o->items()->update(['unit_cost' => 137]);
+        $url = "/admin/orders/{$o->id}/invoice/print";
+
+        $this->get($url)->assertRedirect();
+        $this->actingAs($this->admin);
+        $this->get("/admin/orders/{$o->id}")->assertOk()->assertSee('طباعة الفاتورة')->assertSee($url)->assertSee('فاتورة PDF');
+        $this->get($url)->assertOk()->assertSee('FL-0007')->assertSee('بوكيه توليب')->assertSee('الألوان: وردي وكريمي')
+            ->assertSee('رجوع للطلب')->assertSee('window.print()', false)->assertDontSee('سر داخلي')->assertDontSee('137');
+        $this->get('/admin/orders/999/invoice/print')->assertNotFound();
+    }
 }

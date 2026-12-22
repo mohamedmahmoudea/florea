@@ -23,6 +23,12 @@ class OrderItem extends Model
         $query->whereNull('unit_cost')->whereIn('product_id', Product::withTrashed()->whereNotNull('cost')->select('id'));
     }
 
+    /** The colours as the dashboard and the invoice show them: the typed text, else the builder's picks. */
+    public function colorsLine(): string
+    {
+        return (string) ($this->colors ?: implode('، ', (array) ($this->spec['colors'] ?? [])));
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

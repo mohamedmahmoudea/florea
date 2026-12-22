@@ -10,9 +10,12 @@ use App\Http\Requests\Admin\StoreOrderRequest;
 use App\Http\Requests\Admin\UpdateOrderRequest;
 use App\Models\MailLog;
 use App\Models\Order;
+use App\Models\OrderEvent;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Reports\Kit\Brand;
+use App\Reports\OrderInvoice;
 use App\Services\OrderPlacer;
 use App\Services\OrderRepricer;
 use App\Support\Fmt;
@@ -20,6 +23,7 @@ use App\Support\OrderFilters;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -70,6 +74,14 @@ class OrderController extends Controller
             'mails' => MailLog::query()->where('order_id', $order->id)->where('key', '!=', 'admin_new_order')->orderBy('id')->get(),
             'events' => $order->events->sortByDesc(fn ($e) => $e->at->timestamp * 1000000 + $e->id)->values(),
         ]);
+    }
+
+    /** «طباعة الفاتورة»: the PDF invoice's own figures as a page the phone prints itself. */
+    public function printInvoice(int $order)
+    {
+        $order = Order::query()->withMoney()->with('items')->findOrFail($order);
+
+        return view('admin.orders.invoice-print', OrderInvoice::data($order) + ['order' => $order, 'brand' => Brand::current()]);
     }
 
     public function create()
@@ -134,12 +146,34 @@ class OrderController extends Controller
             'unit_price' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000'],
             'unit_cost' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000'],
             'qty' => ['sometimes', 'required', 'integer', 'min:1', 'max:20'],
-        ], ['*.integer' => 'اكتب رقم صحيح (من غير كسور).', '*.min' => 'الرقم مايكونش بالسالب.', 'qty.max' => 'الكمية لحد ٢٠ بس.']);
+            'colors' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ], ['colors.max' => 'الألوان طويلة قوي، اختصرها.', '*.integer' => 'اكتب رقم صحيح (من غير كسور).', '*.min' => 'الرقم مايكونش بالسالب.', 'qty.max' => 'الكمية لحد ٢٠ بس.']);
 
-        DB::transaction(function () use ($item, $order, $data, $repricer) {
+        // The form always sends the field, so only a real change is written: saving a price keeps the customer's own choice.
+        $note = null;
+        if (array_key_exists('colors', $data)) {
+            $new = trim((string) $data['colors']);
+            $old = $item->colorsLine();
+            unset($data['colors']);
+            if ($new !== $old) {
+                $data['colors'] = $new === '' ? null : $new;
+                if (! empty($item->spec['colors'])) {
+                    $data['spec'] = ['colors' => []] + $item->spec;
+                }
+                $note = Str::limit('اتغيّرت ألوان «'.Str::limit($item->name_snapshot, 40).'» من «'.($old ?: 'مفيش').'» لـ «'.($new ?: 'مفيش').'»', 252);
+            }
+        }
+
+        DB::transaction(function () use ($item, $order, $data, $repricer, $note, $request) {
             $old = (int) Order::query()->withMoney()->findOrFail($order->id)->items_total;
             $item->update($data);
             $repricer->sync($order, $old);
+            if ($note !== null) {
+                OrderEvent::create([
+                    'order_id' => $order->id, 'status' => $order->status->value,
+                    'at' => now(), 'note' => $note, 'user_id' => $request->user()->id,
+                ]);
+            }
         });
 
         return $this->done($request, 'اتحفظ البند', url('/admin/orders/'.$order->id));

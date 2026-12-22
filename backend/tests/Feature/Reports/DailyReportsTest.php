@@ -217,7 +217,7 @@ class DailyReportsTest extends TestCase
         $this->get('/admin/data?paper=r80')->assertSee('value="a4" checked', false);
 
         $url = "/admin/orders/{$o->id}/invoice/print";
-        $this->get($url)->assertOk()->assertSee('رول 80')->assertSee('رول 58')->assertDontSee('value="a3"', false)->assertSee('size:A4;margin:12mm', false);
+        $this->get($url)->assertOk()->assertSee('رول 80')->assertSee('رول 58')->assertDontSee('value="a3"', false)->assertSee('size:A5;margin:8mm', false)->assertSee('invoice?paper=a5', false);
         $this->get($url.'?paper=r58')->assertSee('sheet--r58 sheet--roll', false)->assertSee('invoice?paper=r58', false);
         $this->get($url.'?paper[]=x')->assertOk()->assertSee('value="a4" checked', false);
     }

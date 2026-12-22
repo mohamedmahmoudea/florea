@@ -1,8 +1,8 @@
 {{-- «طباعة الفاتورة»: the arrays of App\Reports\OrderInvoice::data, the same the PDF prints. Never the cost or the shop's notes.
-     The paper is chosen here and remembered (admin/paper.js); an unknown ?paper= is A4, as in the PDF. --}}
+     The paper is chosen here and remembered (admin/paper.js); A5 until one is chosen, as in the sister shops; an unknown ?paper= is A4, as in the PDF. --}}
 @php
     use App\Reports\Kit\Paper;
-    $paper = Paper::asked(Paper::INVOICE);
+    $paper = request()->has('paper') ? Paper::asked(Paper::INVOICE) : 'a5';
     $roll = Paper::roll($paper);
 @endphp
 <!doctype html>

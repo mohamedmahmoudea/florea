@@ -7,7 +7,6 @@
     @foreach ($lines as $line)<div class="head-line">{{ $line }}</div>@endforeach
   </td>
 </tr></table>
-<div style="height: 1.1mm; background-color: {{ $brand->color('accent') }};"></div>
 @else
 <table class="slim" width="100%"><tr>
   <td style="text-align: right;"><b>{{ $brand->name }}</b></td>

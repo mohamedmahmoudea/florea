@@ -8,12 +8,13 @@
 @php($c = $brand->colors)
 <table width="100%" style="border-collapse: collapse; margin-bottom: 6mm;"><tr>
 @foreach ($parties as $p)
-<td width="{{ 100 / count($parties) }}%" style="vertical-align: top; padding: 3mm 4mm; background-color: {{ $c['paper'] }}; border: 0.25mm solid {{ $c['line'] }};">
+<td width="{{ 98 / count($parties) }}%" style="vertical-align: top; padding: 3mm 4mm; background-color: {{ $c['paper'] }};">
 <div style="font-weight: bold; color: {{ $c['dark'] }}; font-size: 11pt;">{{ $p['title'] }}</div>
 @foreach (array_filter($p['lines']) as $line)
 <div>{{ is_array($line) ? "\u{200E}".$line[0]."\u{200E}" : $line }}</div>
 @endforeach
 </td>
+@if (! $loop->last)<td width="2%"></td>@endif
 @endforeach
 </tr></table>
 <table class="data" repeat_header="1">
@@ -30,8 +31,8 @@
 <td width="50%"><table width="100%" style="border-collapse: collapse;">
 @foreach ($sums as $s)
 @php($strong = $s['strong'] ?? false)
-<tr><td style="padding: 1.8mm 3mm; text-align: right; {{ $strong ? "background-color: {$c['soft']}; font-weight: bold; color: {$c['dark']}; font-size: 11.5pt;" : "border-bottom: 0.15mm solid {$c['line']};" }}">{{ $s['label'] }}</td>
-<td style="padding: 1.8mm 3mm; text-align: left; white-space: nowrap; {{ $strong ? "background-color: {$c['soft']}; font-weight: bold; color: {$c['dark']}; font-size: 11.5pt;" : "border-bottom: 0.15mm solid {$c['line']};" }}">{{ $brand->money($s['value']) }}</td></tr>
+<tr><td style="padding: 1.8mm 3mm; text-align: right; {{ $strong ? "background-color: {$c['soft']}; font-weight: bold; color: {$c['dark']}; font-size: 11.5pt;" : '' }}">{{ $s['label'] }}</td>
+<td style="padding: 1.8mm 3mm; text-align: left; white-space: nowrap; {{ $strong ? "background-color: {$c['soft']}; font-weight: bold; color: {$c['dark']}; font-size: 11.5pt;" : '' }}">{{ $brand->money($s['value']) }}</td></tr>
 @endforeach
 </table></td>
 </tr></table>

@@ -849,6 +849,14 @@ html[lang="en"] .s-txt b{font-size:20px;line-height:1.2}
 .a-form[hidden]{display:none}
 .a-form input[type=tel],.a-form input[dir=ltr]{text-align:start}
 .a-form .field small{font-weight:400;font-size:12.5px}
+.pw{position:relative;display:block}
+.field .pw input{padding-right:48px;text-align:left}
+.pw button{position:absolute;inset:0 0 0 auto;width:46px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.pw button:hover{color:var(--ink)}
+.pw button:focus-visible{outline:2px solid var(--ring,var(--focus));outline-offset:-2px}
+.pw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pw .eye-off,.pw [aria-pressed=true] .eye{display:none}
+.pw [aria-pressed=true] .eye-off{display:block}
 .a-msg{font-size:14px;min-height:0}
 .a-msg:empty{display:none}
 .a-msg.bad{color:var(--error)}

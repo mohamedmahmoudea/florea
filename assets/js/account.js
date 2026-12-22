@@ -166,6 +166,24 @@
   FL.accountNudge = () => acct || !FL.favProducts().length ? "" : `<div class="s-nudge"><p>${FL.esc(FL.u().aNudge)}</p>
     <div class="s-nudge-acts"><button class="btn btn-dark" type="button" data-acct-open="new">${FL.esc(FL.u().aNudgeGo)}</button><button class="btn-text" type="button" data-acct-open="in">${FL.esc(FL.u().aNudgeIn)}</button></div></div>`;
 
+  /* ---------- a show / hide button on every password field: a mistyped password is seen before it is sent ---------- */
+  const EYE = '<svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
+  const eyeLabel = b => b.setAttribute("aria-label", FL.u()[b.getAttribute("aria-pressed") === "true" ? "aPassHide" : "aPassShow"]);
+  function passEyes(root) {
+    FL.$$("input[type=password]", root).filter(el => !el.closest(".pw")).forEach(el => {
+      const wrap = document.createElement("span"), b = document.createElement("button"), label = el.closest("label").querySelector("span");
+      label.id = el.id + "-l"; el.setAttribute("aria-labelledby", label.id); /* the button sits inside the label: keep it out of the field's name */
+      wrap.className = "pw"; wrap.dir = "ltr"; el.setAttribute("autocapitalize", "none"); el.spellcheck = false;
+      b.type = "button"; b.innerHTML = EYE; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-controls", el.id);
+      b.addEventListener("click", () => {
+        const on = el.type === "password";
+        el.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); eyeLabel(b);
+      });
+      el.before(wrap); wrap.append(el, b);
+    });
+    FL.$$(".pw button", root).forEach(eyeLabel);
+  }
+
   /* ---------- header, drawer and form in step with the account ---------- */
   function sync() {
     const u = FL.u(), $ = FL.$, b = $("#acct-btn");
@@ -176,7 +194,7 @@
     }
     FL.$$(".drawer-acct").forEach(d => d.classList.toggle("is-in", !!acct));
     const f = $("#c-pass-f"), note = $("#c-acct-note");
-    if (f) f.hidden = !!acct;
+    if (f) { f.hidden = !!acct; passEyes(f); }
     if (note) { note.hidden = !acct; note.textContent = acct ? u.aOrderAcct(acct.first) : ""; }
     if (acct) [["#c-name", acct.name], ["#c-phone", acct.phone]].forEach(([s, v]) => { const el = $(s); if (el && !el.value) el.value = v; });
     if (FL.syncFavs && !FL.syncingAccount) { FL.syncingAccount = true; try { FL.syncFavs(); } finally { FL.syncingAccount = false; } } /* the favourites dialog's nudge */
@@ -261,6 +279,7 @@
     const body = FL.$("#a-body", dlg), focusId = document.activeElement && dlg.contains(document.activeElement) ? document.activeElement.id : "";
     const opened = [...body.querySelectorAll("details[open]")].map(d => d.id);
     body.innerHTML = acct ? memberHTML() : guestHTML();
+    passEyes(body);
     opened.forEach(id => { const d = FL.$("#" + id, body); if (d) d.open = true; });
     if (focusId && FL.$("#" + focusId, dlg)) FL.$("#" + focusId, dlg).focus();
   }

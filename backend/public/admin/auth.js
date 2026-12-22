@@ -21,7 +21,7 @@
     b.addEventListener("click", () => {
       const open = input.type === "password";
       input.type = open ? "text" : "password";
-      b.textContent = open ? "إخفاء" : "إظهار";
+      b.setAttribute("aria-label", open ? "إخفاء الباسوورد" : "إظهار الباسوورد");
       b.setAttribute("aria-pressed", String(open));
       input.focus();
     });

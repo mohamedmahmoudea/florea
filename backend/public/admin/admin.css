@@ -331,8 +331,10 @@ section.card+section.card,section.card+details.card{margin-top:14px}
 .auth-box .field input{min-height:52px;background:var(--white)}
 .auth-box .btn{min-height:52px;font-size:17px;margin-top:8px}
 .pass{position:relative}
-.pass input[type]{padding-right:76px}
-.pass button{position:absolute;inset-block:2px;right:2px;min-width:68px;border:0;background:none;color:var(--mauve);font-size:15px;font-weight:600;cursor:pointer;border-radius:var(--r-sm)}
+.pass input[type]{padding-right:48px}
+.pass button{position:absolute;inset-block:2px;right:2px;width:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--mauve);cursor:pointer;border-radius:var(--r-sm)}
+.pass svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pass button[aria-pressed="false"] .eye-off,.pass button[aria-pressed="true"] .eye{display:none}
 .pass button:hover{color:var(--plum)}
 .remember{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .remember input{width:20px;height:20px;accent-color:var(--plum);margin:0}

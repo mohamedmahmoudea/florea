@@ -49,6 +49,21 @@ class TrackTest extends TestCase
         $this->assertArrayNotHasKey('unit_price', $j['items'][0]);
     }
 
+    /** A note logged later under the same status (colours changed, deposit updated) doesn't move the time the customer sees. */
+    public function test_a_later_note_under_the_same_status_is_not_a_new_step(): void
+    {
+        $o = $this->order();
+        $reached = now()->addHour()->startOfSecond();
+        OrderEvent::create(['order_id' => $o->id, 'status' => 'in_progress', 'at' => $reached, 'note' => 'بدأنا الشغل']);
+        OrderEvent::create(['order_id' => $o->id, 'status' => 'in_progress', 'at' => now()->addHours(2), 'note' => 'اتغيّرت ألوان «بوكيه»']);
+        $o->update(['status' => OrderStatus::InProgress]);
+
+        $events = $this->postJson('/api/track', ['code' => 'FL-0001', 'phone' => '01012345678'])->assertOk()->json('events');
+
+        $this->assertSame(['new', 'in_progress'], array_column($events, 'status'));
+        $this->assertSame($reached->timezone(config('app.timezone'))->toIso8601String(), $events[1]['at']);
+    }
+
     public function test_item_names_follow_language_when_product_exists(): void
     {
         $this->artisan('florea:import-catalog');

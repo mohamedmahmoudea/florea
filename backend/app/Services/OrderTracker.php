@@ -29,13 +29,20 @@ class OrderTracker
         }
 
         $parts = preg_split('/\s+/u', trim($order->customer_name)) ?: [];
+        $last = null;
 
         // codes for the sister shops are shown here only: this answer needs the order's code and its mobile
         $codes = $this->family->codesOf($order);
 
         return $this->summary($order) + ($codes ? ['family' => $codes] : []) + [
             'first_name' => $parts[0] ?? '',
-            'events' => $order->events->map(fn ($e) => [
+            // the time each status was reached: a later note under the same status (colours, deposit) isn't a new step for the customer
+            'events' => $order->events->filter(function ($e) use (&$last) {
+                $step = $e->status->value !== $last;
+                $last = $e->status->value;
+
+                return $step;
+            })->map(fn ($e) => [
                 'status' => $e->status->value,
                 'label' => $e->status->label(),
                 'at' => $e->at->timezone(config('app.timezone'))->toIso8601String(),

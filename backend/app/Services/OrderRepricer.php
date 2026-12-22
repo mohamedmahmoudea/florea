@@ -14,7 +14,7 @@ class OrderRepricer
     /**
      * Call after any change to an order's items or discount/shipping.
      * Pass $oldItemsTotal (items total before an item edit) so a deposit that still equals the rule's
-     * deposit for the old prices follows the new prices; a hand-edited deposit is kept.
+     * deposit for the old prices follows the new prices; a hand-edited deposit is kept, up to the new total.
      */
     public function sync(Order $order, ?int $oldItemsTotal = null): void
     {
@@ -38,6 +38,9 @@ class OrderRepricer
                 && (int) $fresh->deposit_due === Money::deposit($oldItemsTotal - $family, $percent)) {
                 // Deposit was never hand-edited (it equals the rule for the old prices): follow the new prices.
                 $update['deposit_due'] = Money::deposit($itemsTotal - $family, $percent);
+            }
+            if ($oldItemsTotal !== null && ! $pending && ($update['deposit_due'] ?? (int) $fresh->deposit_due) > $fresh->total()) {
+                $update['deposit_due'] = $fresh->total(); // nobody is asked for a deposit above the whole order
             }
             $before = (int) $fresh->deposit_due;
             $fresh->update($update);

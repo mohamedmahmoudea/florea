@@ -221,4 +221,44 @@ class OrderItemsTest extends TestCase
         $this->patchJson("/admin/orders/{$this->order->id}/items/{$item->id}", ['unit_price' => 280, 'qty' => 3])->assertOk();
         $this->assertSame($n, $this->order->events()->count());
     }
+
+    public function test_an_edit_form_opened_before_the_piece_changed_writes_nothing(): void
+    {
+        $item = $this->order->items()->first();
+        $url = "/admin/orders/{$this->order->id}/items/{$item->id}";
+        preg_match('~items/'.$item->id.'" data-ajax.*?name="seen" value="(\w{40})"~s', $this->get("/admin/orders/{$this->order->id}")->getContent(), $m);
+        $old = ['seen' => $m[1], 'unit_price' => 300, 'unit_cost' => 100, 'qty' => 3, 'colors' => 'وردي وكريمي'];
+
+        // the page just opened saves
+        $this->patchJson($url, $old)->assertOk();
+        $old['seen'] = OrderItemEditor::itemStamp($item->refresh());
+
+        // the phone puts the lamp in its place, and the laptop still has the tulip's form
+        $this->send('PUT', $item->id)->assertOk();
+        $this->patchJson($url, $old)->assertStatus(422)->assertJsonValidationErrors(['item' => 'حدّث الصفحة']);
+        $item->refresh();
+        $this->assertSame(['lamp', 450, 200, 1, null], [$item->product_id, $item->unit_price, $item->unit_cost, $item->qty, $item->colors]);
+
+        // and when it was taken out
+        $this->send('POST')->assertOk();
+        $this->send('DELETE', $item->id)->assertOk();
+        $this->patchJson($url, $old)->assertStatus(422)->assertJsonValidationErrors(['item' => 'اتشال من الطلب']);
+    }
+
+    public function test_the_history_gives_no_old_total_when_there_was_none(): void
+    {
+        $item = $this->order->items()->first();
+        $item->update(['unit_price' => null]);
+        $this->order->update(['price_pending' => true]);
+        $this->send('PUT', $item->id)->assertOk();
+        $this->assertStringContainsString('الإجمالي بقى ٥٠٠ ج.م', $this->history());
+        $this->assertStringNotContainsString('ج.م بدل', $this->history());
+    }
+
+    public function test_a_typed_deposit_is_never_above_the_new_total(): void
+    {
+        $this->order->update(['deposit_due' => 500]);
+        $this->send('PUT', $this->order->items()->first()->id, ['unit_price' => 100])->assertOk();
+        $this->assertSame([150, 150], [$this->fresh()->total(), $this->fresh()->deposit_due]);
+    }
 }

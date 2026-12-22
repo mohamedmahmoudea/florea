@@ -81,7 +81,8 @@
     var each = mode === "remove" ? 0 : whole(f.unit_price), qty = mode === "remove" ? 0 : whole(f.qty);
     var pending = boot.items.some(function (i) { return i.price === null && !(old && mode !== "add" && i.id === old.id); }) || (is && mode !== "remove" && f.unit_price.value.trim() === "");
     part("money").textContent = "";
-    if (mode !== "remove" && ((!is && !p) || !qty || (each === null && !is))) { line("اختار المنتج واكتب السعر والكمية، وهنا هيظهر الإجمالي الجديد."); return; }
+    var typed = f.unit_price.value.trim() !== ""; // a custom gift's price may stay empty, not be half a number
+    if (mode !== "remove" && ((!is && !p) || !qty || (each === null && (!is || typed)))) { line("اختار المنتج واكتب السعر والكمية، وهنا هيظهر الإجمالي الجديد."); return; }
     var now = boot.money.items + boot.money.other;
     var next = now - (old && mode !== "add" && old.price !== null ? old.price * old.qty : 0) + (each || 0) * qty;
     var wasPending = boot.items.some(function (i) { return i.price === null; });

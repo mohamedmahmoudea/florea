@@ -25,6 +25,7 @@ use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -142,8 +143,9 @@ class OrderController extends Controller
         return $this->done($request, 'اتحفظ الطلب', url('/admin/orders/'.$order->id));
     }
 
-    public function updateItem(Request $request, Order $order, OrderItem $item, OrderRepricer $repricer)
+    public function updateItem(Request $request, Order $order, int $item, OrderRepricer $repricer)
     {
+        $item = OrderItem::query()->find($item) ?? throw ValidationException::withMessages(['item' => 'المنتج ده اتشال من الطلب. حدّث الصفحة.']);
         abort_unless($item->order_id === $order->id, 404);
         $request->merge(array_map(Fmt::latin(...), $request->only(['unit_price', 'unit_cost', 'qty'])));
         $data = $request->validate([
@@ -151,7 +153,11 @@ class OrderController extends Controller
             'unit_cost' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000'],
             'qty' => ['sometimes', 'required', 'integer', 'min:1', 'max:20'],
             'colors' => ['sometimes', 'nullable', 'string', 'max:255'],
-        ], ['colors.max' => 'الألوان طويلة قوي، اختصرها.', '*.integer' => 'اكتب رقم صحيح (من غير كسور).', '*.min' => 'الرقم مايكونش بالسالب.', 'qty.max' => 'الكمية لحد ٢٠ بس.']);
+            'seen' => ['sometimes', 'string', 'size:40'],
+        ], ['seen.*' => 'حدّث الصفحة وجرّب تاني.', 'colors.max' => 'الألوان طويلة قوي، اختصرها.', '*.integer' => 'اكتب رقم صحيح (من غير كسور).', '*.min' => 'الرقم مايكونش بالسالب.', 'qty.max' => 'الكمية لحد ٢٠ بس.']);
+
+        $seen = $data['seen'] ?? null;
+        unset($data['seen']);
 
         // The form always sends the field, so only a real change is written: saving a price keeps the customer's own choice.
         $notes = [];
@@ -171,8 +177,12 @@ class OrderController extends Controller
 
         $money = fn (?int $n) => $n === null ? 'لسه هيتحدد' : Fmt::money($n);
 
-        DB::transaction(function () use ($item, $order, $data, $repricer, $notes, $name, $money, $request) {
+        DB::transaction(function () use ($item, $order, $data, $repricer, $notes, $name, $money, $request, $seen) {
             $old = (int) Order::query()->withMoney()->lockForUpdate()->findOrFail($order->id)->items_total;
+            $now = $order->items()->lockForUpdate()->find($item->id);
+            if (! $now || ($seen !== null && ! hash_equals(OrderItemEditor::itemStamp($now), $seen))) {
+                throw ValidationException::withMessages(['item' => 'المنتج ده اتغيّر بعد ما فتحت الصفحة دي. حدّث الصفحة وشوف الأرقام الجديدة الأول.']);
+            }
             $was = $item->refresh()->only(['unit_price', 'qty']);
             $item->update($data);
             $repricer->sync($order, $old);

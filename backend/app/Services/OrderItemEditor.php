@@ -49,6 +49,12 @@ class OrderItemEditor
         ]));
     }
 
+    /** The same, for the one piece «عدّل» writes on: a form opened before it was replaced would put the old price and colours on the new product. */
+    public static function itemStamp(OrderItem $i): string
+    {
+        return sha1(json_encode([$i->id, $i->product_id, $i->name_snapshot, $i->unit_price, $i->unit_cost, $i->qty, $i->colorsLine()]));
+    }
+
     /** @param array<string, mixed> $data as ItemRequest passes it */
     public function add(Order $order, array $data, User $by): Order
     {
@@ -103,12 +109,13 @@ class OrderItemEditor
             if (! hash_equals(self::stamp($order), $seen)) {
                 throw ValidationException::withMessages(['item' => 'الطلب اتغيّر بعد ما فتحت الصفحة دي. حدّث الصفحة وشوف الأرقام الجديدة الأول.']);
             }
+            $wasPending = $order->price_pending; // sync() writes the new one on $order
             $notes = $do($order);
             $this->repricer->sync($order, (int) $order->items_total); // refuses a discount the new total can't carry
 
             $now = Order::query()->withMoney()->findOrFail($order->id);
             $notes[0] .= '. الإجمالي '.($now->price_pending ? 'لسه هيتحدد' : 'بقى '.Fmt::money($now->total()))
-                .($order->price_pending || $now->price_pending || $order->total() === $now->total() ? '' : ' بدل '.Fmt::money($order->total()));
+                .($wasPending || $now->price_pending || $order->total() === $now->total() ? '' : ' بدل '.Fmt::money($order->total()));
             foreach ($notes as $note) {
                 foreach (mb_str_split($note, 250) as $part) { // the column holds 255: a long one goes on in the next line, whole
                     OrderEvent::create(['order_id' => $now->id, 'status' => $now->status->value, 'at' => now(), 'note' => $part, 'user_id' => $by->id]);

@@ -184,6 +184,7 @@ img{max-width:100%;display:block}
 .dlg-preview{display:grid;gap:4px;padding:12px 14px;border-radius:var(--r-sm);background:var(--ivory)}
 .dlg-line{display:flex;gap:8px;align-items:baseline}
 .dlg-line span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#item-dlg .dlg-line span{white-space:normal}
 .dlg-line b{font-weight:400}
 .dlg-line s{color:var(--muted)}
 .dlg-line s,.dlg-line b{white-space:nowrap}

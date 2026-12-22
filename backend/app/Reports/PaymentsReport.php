@@ -20,9 +20,12 @@ final class PaymentsReport
             ->groupBy('method')->orderByDesc('paid_in')->orderBy('method')->toBase()->get()
             ->map(fn ($w) => ['method' => $w->method, 'times' => (int) $w->times, 'paid_in' => (int) $w->paid_in, 'paid_out' => (int) $w->paid_out, 'net' => (int) $w->paid_in - (int) $w->paid_out]);
         $net = $ways->sum('net');
+        $kinds = $query()->selectRaw('kind, SUM(amount) as total')->groupBy('kind')->toBase()->pluck('total', 'kind');
 
         return new Report('payments', 'المدفوعات', $period->label(), [
-            ['label' => 'اتدفع', 'value' => $ways->sum('paid_in'), 'type' => Column::MONEY],
+            ['label' => 'دخل في الفترة', 'value' => $ways->sum('paid_in'), 'type' => Column::MONEY, 'tone' => 'good'],
+            ['label' => Payment::KINDS['deposit'], 'value' => (int) ($kinds['deposit'] ?? 0), 'type' => Column::MONEY],
+            ['label' => Payment::KINDS['balance'], 'value' => (int) ($kinds['balance'] ?? 0), 'type' => Column::MONEY],
             ['label' => 'رجع للعملاء', 'value' => $ways->sum('paid_out'), 'type' => Column::MONEY],
             ['label' => 'الصافي', 'value' => $net, 'type' => Column::MONEY, 'tone' => $net < 0 ? 'bad' : 'good'],
             ['label' => 'عدد الدفعات', 'value' => $ways->sum('times'), 'type' => Column::INT],

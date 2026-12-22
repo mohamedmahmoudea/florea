@@ -181,6 +181,8 @@ class ReportsTest extends TestCase
         $this->assertSame(['2026-12-01', '2026-12-14'], $days('month'));
         $this->assertSame(['2026-11-01', '2026-11-30'], $days('last_month'));
         $this->assertSame(['2026-01-01', '2026-12-14'], $days('year'));
+        $this->assertSame(['2026-12-13', '2026-12-13'], $days('yesterday'));
+        $this->assertSame(['2025-01-01', '2025-12-31'], $days('last_year'));
 
         foreach (['2026-11-09 23:59:59', '2026-11-10 00:00:00', '2026-11-12 23:59:59', '2026-11-13 00:00:00'] as $i => $at) {
             $this->order('FL-000'.($i + 1), $at);

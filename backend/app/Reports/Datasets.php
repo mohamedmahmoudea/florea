@@ -2,6 +2,7 @@
 
 namespace App\Reports;
 
+use App\Enums\OrderStatus;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\MailLog;
@@ -27,10 +28,14 @@ final class Datasets
     /** `period` false: as it is now, whatever period is chosen. `unit`: one, two, 3 to 10, 11 up (Words::count). */
     public const ALL = [
         'orders' => ['group' => 'sales', 'label' => 'الطلبات', 'about' => 'كل طلب بحالته ودفعه وعنوانه والمنتجات اللي فيه', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب']],
+        'prepare' => ['group' => 'sales', 'label' => 'تجهيز الطلبات', 'about' => 'القطع المطلوبة للطلبات اللي لسه ماجهزتش، والمستعجل والأقرب ميعاد الأول', 'unit' => ['سطر واحد', 'سطرين', 'سطور', 'سطر'], 'period' => false],
+        'delivery' => ['group' => 'sales', 'label' => 'كشف الشحن والتحصيل', 'about' => 'العناوين والمطلوب تحصيله من كل طلب جاهز أو مشحون', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب'], 'period' => false],
+        'payments' => ['group' => 'sales', 'label' => 'المدفوعات', 'about' => 'كل عربون ودفعة واسترجاع، بالطريقة ويوم الدفع', 'unit' => ['دفعة واحدة', 'دفعتين', 'دفعات', 'دفعة']],
         'items' => ['group' => 'sales', 'label' => 'القطع المباعة', 'about' => 'سطر لكل منتج في كل طلب: العدد والسعر والتكلفة والربح', 'unit' => ['سطر واحد', 'سطرين', 'سطور', 'سطر']],
         'governorates' => ['group' => 'sales', 'label' => 'المبيعات بالمحافظة', 'about' => 'طلبات ومبيعات كل محافظة ونسبتها', 'unit' => ['محافظة واحدة', 'محافظتين', 'محافظات', 'محافظة']],
-        'payments' => ['group' => 'sales', 'label' => 'المدفوعات', 'about' => 'كل عربون ودفعة واسترجاع، بالطريقة ويوم الدفع', 'unit' => ['دفعة واحدة', 'دفعتين', 'دفعات', 'دفعة']],
         'profit' => ['group' => 'sales', 'label' => 'الأرباح', 'about' => 'المبيعات والخصم والتكلفة وصافي الربح', 'unit' => ['سطر واحد', 'سطرين', 'سطور', 'سطر']],
+        'months' => ['group' => 'sales', 'label' => 'ملخص السنة بالشهور', 'about' => 'كل شهور السنة: الطلبات والمبيعات والفرق عن السنة اللي قبلها', 'unit' => ['شهر واحد', 'شهرين', 'شهور', 'شهر']],
+        'cancelled' => ['group' => 'sales', 'label' => 'الملغي', 'about' => 'الطلبات اللي اتلغت، والمكتوب عنها، واللي لسه مارجعش من فلوسها', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب']],
         'products' => ['group' => 'products', 'label' => 'المنتجات', 'about' => 'كل منتج اتباع منه كام وجاب كام', 'unit' => ['منتج واحد', 'منتجين', 'منتجات', 'منتج']],
         'prices' => ['group' => 'products', 'label' => 'قائمة الأسعار', 'about' => 'السعر وبعد الخصم والتكلفة والهامش، ظاهر ولا مخفي', 'unit' => ['منتج واحد', 'منتجين', 'منتجات', 'منتج'], 'period' => false],
         'categories' => ['group' => 'products', 'label' => 'الفئات', 'about' => 'منتجات كل فئة ومبيعاتها', 'unit' => ['فئة واحدة', 'فئتين', 'فئات', 'فئة']],
@@ -53,10 +58,14 @@ final class Datasets
     {
         return match ($key) {
             'orders' => OrdersReport::make($period, []),
+            'prepare' => PrepareReport::make(),
+            'delivery' => DeliveryReport::make(),
             'items' => SoldItemsReport::make($period),
             'governorates' => GovernoratesReport::make($period),
             'payments' => PaymentsReport::make($period),
             'profit' => ProfitReport::make(new ProfitFigures($period)),
+            'months' => MonthsReport::make($period),
+            'cancelled' => CancelledReport::make($period),
             'products' => ProductsReport::make($period, []),
             'prices' => PriceListReport::make(),
             'categories' => CategoriesReport::make($period),
@@ -74,11 +83,15 @@ final class Datasets
 
         return match ($key) {
             'orders' => $orders()->count(),
+            'prepare' => count(PrepareReport::rows()),
+            'delivery' => DeliveryReport::query()->count(),
             'items' => $lines()->count(),
             'governorates' => tap($orders(), OrderFilters::sales(...))->distinct()->count('governorate'),
             'payments' => tap(Payment::query(), fn (Builder $q) => $period->applyToDay($q, 'payments.paid_at'))->count(),
             // a row for each day (or month) that sold
             'profit' => (int) tap($orders(), OrderFilters::sales(...))->toBase()->selectRaw('COUNT(DISTINCT SUBSTR(created_at, 1, '.($period->byMonth() ? 7 : 10).')) as n')->value('n'),
+            'months' => MonthsReport::count($period),
+            'cancelled' => $orders()->where('status', OrderStatus::Cancelled->value)->count(),
             // a deleted product that sold in the period is still listed
             'products' => Product::withTrashed()->where(fn ($q) => $q->whereNull('deleted_at')->orWhereIn('id', $lines()->whereNotNull('order_items.product_id')->select('order_items.product_id')))->count(),
             'prices' => Product::query()->count(),
@@ -106,7 +119,7 @@ final class Datasets
         }
 
         return new Report('all-data', 'كل البيانات', $period->label(), $figures, $sections, [], null, [
-            'كل رقم فوق هو عدد صفوف الورقة بتاعته. «قائمة الأسعار» و«حسابات الموقع» كاملين دايمًا، والباقي في الفترة المكتوبة فوق.',
+            'كل رقم فوق هو عدد صفوف الورقة بتاعته. «تجهيز الطلبات» و«كشف الشحن والتحصيل» و«قائمة الأسعار» و«حسابات الموقع» كاملين دايمًا، و«ملخص السنة بالشهور» للسنة كلها، والباقي في الفترة المكتوبة فوق.',
             'المبيعات = كل طلب مش ملغي وسعره معروف، بيوم تسجيله. والمدفوعات بيوم الدفع.',
             'الملف فيه بيانات العملاء وتكلفة المنتجات، فخليه معاك إنت.',
         ]);

@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
 use App\Reports\Datasets;
+use App\Reports\Kit\Download;
 use App\Reports\Kit\Report;
 use App\Reports\OrdersReport;
 use App\Reports\Period;
@@ -64,7 +65,7 @@ class DatasetsTest extends TestCase
         $this->item($c, 'tulip', 450, 1, 200);
         $d = $this->order('FL-0004', '2026-12-07 10:00:00', ['governorate' => 'أسوان', 'price_pending' => true]);
         $this->item($d, null, null, 1, null);
-        $old = $this->order('FL-0005', '2026-03-01 10:00:00', ['governorate' => 'أسوان']);
+        $old = $this->order('FL-0005', '2026-03-01 10:00:00', ['governorate' => 'أسوان', 'status' => 'delivered']); // and paid in full: on no list of what is waiting
         $this->item($old, 'lamp', 900, 1, null);
 
         foreach ([[$a, 500, 'deposit', 'كاش', '2026-12-02'], [$a, 470, 'balance', 'إنستاباي', '2026-12-14'], [$b, 200, 'deposit', 'كاش', '2026-12-01'], [$b, 50, 'refund', 'كاش', '2026-12-03'], [$old, 900, 'deposit', 'كاش', '2026-03-01']] as [$o, $amount, $kind, $method, $day]) {
@@ -153,7 +154,7 @@ class DatasetsTest extends TestCase
         foreach (array_keys(Datasets::ALL) as $key) {
             foreach (['pdf', 'xlsx'] as $format) {
                 Datasets::count($key, Period::of('all'));
-                $this->assertNotNull(\App\Reports\Kit\Download::make(Datasets::make($key, Period::of('all')), $format));
+                $this->assertNotNull(Download::make(Datasets::make($key, Period::of('all')), $format));
             }
         }
         $this->get('/admin/data/all?period=all')->assertOk();
@@ -242,7 +243,7 @@ class DatasetsTest extends TestCase
     {
         $this->shop();
         $r = Datasets::make('payments', Period::of('month'));
-        $this->assertSame(['اتدفع' => 1170, 'رجع للعملاء' => 50, 'الصافي' => 1120, 'عدد الدفعات' => 4], self::figures($r));
+        $this->assertSame(['دخل في الفترة' => 1170, 'عربون' => 700, 'باقي المبلغ' => 470, 'رجع للعملاء' => 50, 'الصافي' => 1120, 'عدد الدفعات' => 4], self::figures($r));
         $this->assertSame([200, 500, -50, 470], array_column(self::rows($r), 'amount')); // the first and the last day of the period are in
         $this->assertSame(['كاش' => 650, 'إنستاباي' => 470], array_column(self::rows($r, 1), 'net', 'method'));
         $this->assertSame('محمد', self::rows($r)[0]['by']);

@@ -19,7 +19,8 @@ use Illuminate\Validation\ValidationException;
 final class Period
 {
     public const CHOICES = [
-        'today' => 'النهارده', 'last7' => 'آخر 7 أيام', 'month' => 'الشهر ده', 'last_month' => 'الشهر اللي فات', 'year' => 'السنة دي', 'custom' => 'من – إلى',
+        'today' => 'النهارده', 'yesterday' => 'امبارح', 'last7' => 'آخر 7 أيام', 'month' => 'الشهر ده', 'last_month' => 'الشهر اللي فات',
+        'year' => 'السنة دي', 'last_year' => 'السنة اللي فاتت', 'custom' => 'من – إلى',
     ];
 
     /** No limit at all, offered only where a page says so («البيانات والتقارير»). */
@@ -68,9 +69,11 @@ final class Period
         $today = Today::date();
         [$from, $to] = match ($key) {
             'today' => [$today, $today],
+            'yesterday' => [$today->subDay(), $today->subDay()],
             'last7' => [$today->subDays(6), $today],
             'last_month' => [$today->startOfMonth()->subMonth(), $today->startOfMonth()->subDay()],
             'year' => [$today->startOfYear(), $today],
+            'last_year' => [$today->startOfYear()->subYear(), $today->startOfYear()->subDay()],
             'all' => [self::firstDay() ?? $today, $today], // for the days of a chart; apply() sets no limit
             default => [$today->startOfMonth(), $today],
         };
@@ -110,6 +113,12 @@ final class Period
         $day = fn (CarbonImmutable $d) => $d->format('Y/m/d');
 
         return $this->from->equalTo($this->to) ? 'يوم '.$day($this->from) : 'من '.$day($this->from).' إلى '.$day($this->to);
+    }
+
+    /** Instead of the days, on a list that is always as it is now. */
+    public static function current(): string
+    {
+        return 'كل البيانات الحالية: '.Today::date()->format('Y/m/d');
     }
 
     public function days(): int

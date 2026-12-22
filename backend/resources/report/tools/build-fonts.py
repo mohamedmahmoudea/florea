@@ -15,6 +15,7 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
+from mark_positions import add as add_mark_positions
 
 ZWJ = "\u200d"
 PLAIN = [*range(0x20, 0x7F), *range(0xA0, 0x100), 0x152, 0x153, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2212,
@@ -111,6 +112,7 @@ def build(source, target):
         feature medi {{ lookupflag IgnoreMarks; {nl.join(medi)} }} medi;
         feature fina {{ lookupflag IgnoreMarks; {nl.join(fina)} }} fina;
         feature rlig {{ lookupflag IgnoreMarks; {nl.join(lig)} }} rlig;""")
+    add_mark_positions(fb.font)
     fb.save(target)
     print(target, len(glyphs), "glyphs")
 

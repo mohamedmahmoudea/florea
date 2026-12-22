@@ -11,6 +11,7 @@
   <section class="card card--plain profit-form" aria-label="الفترة">
     @include('admin.partials.period-fields', ['period' => $period, 'all' => true])
     <p class="form-error" data-report-error role="alert" @unless ($error) hidden @endunless>{{ $error }}</p>
+    @include('admin.partials.paper-field')
     <noscript><button type="submit" class="btn btn--sm">اعرض</button></noscript>
     <div class="data-all">
       <button type="submit" class="btn btn--primary" formaction="{{ url('/admin/data/all') }}" name="format" value="xlsx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>نزّل كل البيانات (Excel)</button>
@@ -37,5 +38,6 @@
 <p class="hint section-gap">الملفات فيها أسماء العملاء وتليفوناتهم وتكلفة منتجاتك، فخليها معاك إنت.</p>
 @endsection
 @push('scripts')
+<script src="{{ url('admin/paper.js') }}?v={{ filemtime(public_path('admin/paper.js')) }}" defer></script>
 <script src="{{ url('admin/report.js') }}?v={{ filemtime(public_path('admin/report.js')) }}" defer></script>
 @endpush

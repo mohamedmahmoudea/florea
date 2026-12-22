@@ -72,6 +72,11 @@
         var bad = problem(form);
         say(form, bad);
         if (bad) { e.preventDefault(); return; }
+        if (e.submitter && e.submitter.value === "xlsx") { // the paper is the PDF's only
+          var papers = form.querySelectorAll('[name="paper"]');
+          papers.forEach(function (i) { i.disabled = true; });
+          setTimeout(function () { papers.forEach(function (i) { i.disabled = false; }); }, 0);
+        }
         var wait = form.querySelector("[data-report-wait]");
         if (!wait || !e.submitter || e.submitter.name !== "format") return;
         wait.hidden = false;

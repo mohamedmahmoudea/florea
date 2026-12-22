@@ -423,7 +423,18 @@ section.card+section.card,section.card+details.card{margin-top:14px}
 .profit-form .field,.profit-form .form-error{margin:0}
 .profit-form .actions{display:flex;gap:10px;flex-wrap:wrap}
 .profit-form .actions .btn{flex:1}
-@media (min-width:640px){.periods{grid-template-columns:repeat(6,1fr)}.dlg .periods{grid-template-columns:repeat(3,1fr)}.profit-form .actions .btn{flex:none;min-width:110px}}
+.periods:not(.periods--all) .opt:last-child{grid-column:span 2}
+/* the paper of a PDF */
+.paper{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.paper>b{color:var(--plum)}
+.paper .hint{flex-basis:100%;margin:0}
+.papers{display:flex;border:2px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--paper)}
+.papers label{position:relative;flex:1}
+.papers input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.papers span{display:grid;place-items:center;min-height:44px;padding:4px 16px;font-size:15px;white-space:nowrap}
+.papers input:checked+span{background:var(--plum);color:var(--ivory);font-weight:700}
+.papers input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-3px}
+@media (min-width:640px){.periods:not(.periods--all){grid-template-columns:repeat(4,1fr)}.periods:not(.periods--all) .opt:last-child{grid-column:auto}.dlg .periods{grid-template-columns:repeat(3,1fr) !important}.dlg .periods .opt:last-child{grid-column:span 2 !important}.profit-form .actions .btn{flex:none;min-width:110px}}
 @media (min-width:1024px){.tiles--three{grid-template-columns:repeat(3,1fr)}}
 .tiles--three .tile{outline:none}
 .tiles--three .tile:hover{background:var(--white)}
@@ -501,8 +512,8 @@ section.card+section.card,section.card+details.card{margin-top:14px}
 
 /* ---------- «البيانات والتقارير» ---------- */
 .data-all{display:grid;gap:6px;justify-items:start}
-@media (max-width:639px){.data-all .btn{width:100%}.periods--all .opt:last-child{grid-column:1/-1}}
-@media (min-width:640px){.periods--all{grid-template-columns:repeat(7,1fr)}}
+@media (max-width:639px){.data-all .btn{width:100%}}
+@media (min-width:1024px){.periods--all{grid-template-columns:repeat(9,1fr)}}
 .dsets li{align-items:center}
 .dsets b{color:var(--plum);font-size:17px}
 .dsets .dset__n{color:var(--ink);font-weight:600}

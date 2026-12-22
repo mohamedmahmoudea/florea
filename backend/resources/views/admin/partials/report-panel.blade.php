@@ -17,6 +17,7 @@
     @foreach (array_filter($filters) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
     @include('admin.partials.period-fields', ['period' => Period::of($period)])
     <p class="dlg-note" data-report-filters @if (empty($lines)) hidden @endif>الفلتر اللي على الصفحة داخل في التقرير: <b data-text>{{ collect($lines)->map(fn ($l) => $l[0].' '.$l[1])->implode('، ') }}</b></p>
+    @include('admin.partials.paper-field')
     <p class="form-error" data-report-error role="alert" hidden></p>
     <div class="dlg-acts report-acts">
       <button type="submit" class="btn btn--primary" name="format" value="pdf">PDF</button>
@@ -28,5 +29,6 @@
 </dialog>
 @endpush
 @push('scripts')
+<script src="{{ url('admin/paper.js') }}?v={{ filemtime(public_path('admin/paper.js')) }}" defer></script>
 <script src="{{ url('admin/report.js') }}?v={{ filemtime(public_path('admin/report.js')) }}" defer></script>
 @endpush

@@ -19,6 +19,7 @@
 
 <form method="get" action="{{ url('/admin/profit') }}" class="card card--plain profit-form" data-report-form>
   @include('admin.partials.period-fields', ['period' => $period])
+  @include('admin.partials.paper-field')
   <p class="form-error" data-report-error role="alert" @unless ($error) hidden @endunless>{{ $error }}</p>
   <div class="actions">
     <button type="submit" class="btn btn--primary btn--sm">اعرض</button>
@@ -103,5 +104,6 @@
 </div>
 @endsection
 @push('scripts')
+<script src="{{ url('admin/paper.js') }}?v={{ filemtime(public_path('admin/paper.js')) }}" defer></script>
 <script src="{{ url('admin/report.js') }}?v={{ filemtime(public_path('admin/report.js')) }}" defer></script>
 @endpush

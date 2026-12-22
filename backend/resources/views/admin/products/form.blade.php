@@ -135,6 +135,7 @@
 @unless ($isNew)
 @push('scripts')
 <script src="{{ url('admin/photo-fit.js') }}?v={{ filemtime(public_path('admin/photo-fit.js')) }}" defer></script>
+<script src="{{ url('admin/photo-edit.js') }}?v={{ filemtime(public_path('admin/photo-edit.js')) }}" defer></script>
 <script src="{{ url('admin/images.js') }}?v={{ filemtime(public_path('admin/images.js')) }}" defer></script>
 @endpush
 @endunless

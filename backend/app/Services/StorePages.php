@@ -11,6 +11,7 @@ use App\Support\IndexNow;
 use App\Support\Merchant\FeedPhoto;
 use App\Support\Merchant\MerchantFeed;
 use App\Support\ShareCard;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -162,9 +163,9 @@ class StorePages
     }
 
     /** The store's own photo, or one uploaded from the dashboard. */
-    private static function photoFile(string $dir, string $image): string
+    public static function photoFile(string $dir, string $image): string
     {
-        return preg_match('#^https?://[^/]+/storage/(products/[\w/-]+\.webp)$#', $image, $m) ? storage_path('app/public/'.$m[1]) : $dir.'/'.$image;
+        return preg_match('#^https?://[^/]+/storage/(products/[\w/-]+\.webp)$#', $image, $m) ? Storage::disk('public')->path($m[1]) : $dir.'/'.$image;
     }
 
     /**

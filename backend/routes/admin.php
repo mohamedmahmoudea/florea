@@ -64,6 +64,8 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
     Route::get('products/{product}/share.jpg', [ProductImageController::class, 'share'])->name('products.images.share');
     Route::post('products/{product}/images', [ProductImageController::class, 'store'])->name('products.images.store');
     Route::put('products/{product}/images', [ProductImageController::class, 'reorder'])->name('products.images.reorder');
+    Route::post('products/{product}/images/{index}', [ProductImageController::class, 'replace'])->whereNumber('index')->name('products.images.replace');
+    Route::get('products/{product}/images/{index}/file', [ProductImageController::class, 'file'])->whereNumber('index')->name('products.images.file');
     Route::delete('products/{product}/images/{index}', [ProductImageController::class, 'destroy'])->whereNumber('index')->name('products.images.destroy');
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/create', [OrderController::class, 'create'])->name('orders.create');

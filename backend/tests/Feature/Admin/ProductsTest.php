@@ -9,6 +9,7 @@ use App\Services\CatalogExporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -270,6 +271,123 @@ class ProductsTest extends TestCase
         Storage::disk('public')->assertExists('products/other/aaaaaaaaaaaaaaaaaaaa-800.webp');
     }
 
+    /** @param  array<string, mixed>  $over */
+    private function replaceAt(string $id, int $index, array $over = [])
+    {
+        return $this->post("/admin/products/$id/images/$index", array_merge([
+            'w1200' => UploadedFile::fake()->image('a.webp', 1200, 1500),
+            'w800' => UploadedFile::fake()->image('b.webp', 800, 1000),
+            'w400' => UploadedFile::fake()->image('c.webp', 400, 500),
+            'seen' => Product::find($id)->imageUrls()[$index] ?? 'x',
+        ], $over), ['Accept' => 'application/json']);
+    }
+
+    /** @return list<string> the three files of an uploaded photo, on the public disk */
+    private function files(string $url): array
+    {
+        $rel = substr($url, strlen('https://florea-admin.example.test/storage/'));
+
+        return array_map(fn ($size) => str_replace('-800.webp', "-$size.webp", $rel), [1200, 800, 400]);
+    }
+
+    public function test_replacing_an_uploaded_photo_keeps_its_place_and_removes_only_its_old_files(): void
+    {
+        Storage::fake('public');
+        $this->upload('bouquet-tulip');
+        $this->upload('bouquet-tulip');
+        $before = Product::find('bouquet-tulip')->images;
+        $at = count($before) - 2;
+
+        $res = $this->replaceAt('bouquet-tulip', $at)->assertOk();
+
+        $p = Product::find('bouquet-tulip');
+        $this->assertSame($p->imageUrls(), $res->json('images'));
+        $this->assertNotSame($before[$at], $p->images[$at]);
+        $this->assertSame(array_replace($before, [$at => $p->images[$at]]), $p->images);
+        Storage::disk('public')->assertExists($this->files($p->images[$at]));
+        Storage::disk('public')->assertExists($this->files(end($before)));
+        Storage::disk('public')->assertMissing($this->files($before[$at]));
+        $this->assertCount(6, Storage::disk('public')->allFiles());
+    }
+
+    public function test_replacing_a_seed_photo_or_a_tampered_address_removes_no_file(): void
+    {
+        Storage::fake('public');
+        $other = 'products/other/aaaaaaaaaaaaaaaaaaaa-800.webp';
+        Storage::disk('public')->put($other, 'x');
+        $seed = base_path('../'.Product::find('bouquet-tulip')->images[0]);
+        $this->assertFileExists($seed);
+
+        $this->replaceAt('bouquet-tulip', 0)->assertOk();
+        $this->assertFileExists($seed);
+        Storage::disk('public')->assertExists($other);
+
+        Product::find('bouquet-tulip')->update(['images' => ['https://florea-admin.example.test/storage/'.$other]]);
+        $this->replaceAt('bouquet-tulip', 0)->assertOk();
+        Storage::disk('public')->assertExists($other);
+        $this->assertStringContainsString('/storage/products/bouquet-tulip/', Product::find('bouquet-tulip')->images[0]);
+    }
+
+    public function test_a_refused_replacement_changes_nothing(): void
+    {
+        Storage::fake('public');
+        $this->upload('bouquet-tulip');
+        $p = Product::find('bouquet-tulip');
+        $at = count($p->images) - 1;
+        $files = Storage::disk('public')->allFiles();
+
+        $this->replaceAt('bouquet-tulip', $at, ['w800' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])->assertStatus(422)->assertJsonValidationErrors('w800');
+        $this->replaceAt('bouquet-tulip', $at, ['w400' => null])->assertStatus(422)->assertJsonValidationErrors('w400');
+        $this->replaceAt('bouquet-tulip', $at, ['seen' => ''])->assertStatus(422)->assertJsonValidationErrors(['seen' => 'حدّث الصفحة وجرّب تاني.']);
+        // the list was changed from another page: the one that asked gets it as it is now
+        $this->replaceAt('bouquet-tulip', $at, ['seen' => $p->imageUrls()[0]])->assertStatus(409)->assertJson(['images' => $p->imageUrls()])->assertJsonStructure(['message']);
+        $this->replaceAt('bouquet-tulip', 99)->assertStatus(404)->assertJson(['images' => $p->imageUrls()]);
+        $this->replaceAt('bouquet-tulip', $at, ['w800' => UploadedFile::fake()->createWithContent('a.jpg', "\xFF\xD8\xFF\xE0broken")])->assertStatus(422);
+
+        // the list cannot be saved
+        Product::saving(fn () => throw new \RuntimeException('no'));
+        $this->replaceAt('bouquet-tulip', $at)->assertStatus(500);
+        Product::flushEventListeners();
+
+        $this->assertSame($p->images, Product::find('bouquet-tulip')->images);
+        $this->assertSame($files, Storage::disk('public')->allFiles());
+        auth()->logout();
+        $this->replaceAt('bouquet-tulip', $at)->assertUnauthorized();
+        $this->assertSame($files, Storage::disk('public')->allFiles());
+    }
+
+    public function test_a_photo_is_read_through_the_dashboard_in_its_biggest_size_and_never_from_outside_the_store(): void
+    {
+        Storage::fake('public');
+        $this->upload('bouquet-tulip');
+        $images = Product::find('bouquet-tulip')->images;
+        $read = fn (int $i) => $this->get("/admin/products/bouquet-tulip/images/$i/file");
+
+        $seed = $read(0)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertFileEquals(base_path('../'.$images[0]), $seed->baseResponse->getFile()->getPathname());
+        $this->assertSame(1200, getimagesize($read(count($images) - 1)->assertOk()->baseResponse->getFile()->getPathname())[0]);
+        $read(99)->assertNotFound();
+
+        $root = storage_path('framework/testing/photo-'.getmypid());
+        File::ensureDirectoryExists($root.'/store');
+        File::copy(base_path('../'.$images[0]), $root.'/outside.webp');
+        File::copy(base_path('../'.$images[0]), $root.'/store/inside.webp');
+        File::put($root.'/store/secret.webp', 'not a photo');
+        config(['florea.store_dir' => $root.'/store']);
+        Product::find('bouquet-tulip')->update(['images' => ['inside.webp', '../outside.webp', 'secret.webp', 'missing.webp', 'https://example.test/x.webp']]);
+        try {
+            $read(0)->assertOk();
+            foreach ([1, 2, 3, 4] as $i) {
+                $read($i)->assertNotFound();
+            }
+        } finally {
+            File::deleteDirectory($root);
+        }
+
+        auth()->logout();
+        $read(0)->assertRedirect();
+    }
+
     public function test_product_without_images_is_excluded_from_catalog_and_backup(): void
     {
         Product::where('id', 'bouquet-tulip')->update(['images' => []]);
@@ -319,9 +437,9 @@ class ProductsTest extends TestCase
     public function test_the_form_shows_what_a_good_photo_is_and_how_the_shared_link_looks(): void
     {
         $this->get('/admin/products/bouquet-tulip/edit')->assertOk()
-            ->assertSee('admin/photo-example.webp', false)->assertSee('admin/photo-fit.js', false)->assertSee('1200×1500')
+            ->assertSee('admin/photo-example.webp', false)->assertSee('admin/photo-fit.js', false)->assertSee('admin/photo-edit.js', false)->assertSee('1200×1500')
             ->assertSee(url('/admin/products/bouquet-tulip/share.jpg'), false);
-        foreach (['photo-example.webp', 'photo-fit.js'] as $file) {
+        foreach (['photo-example.webp', 'photo-fit.js', 'photo-edit.js'] as $file) {
             $this->assertFileExists(public_path('admin/'.$file));
         }
 

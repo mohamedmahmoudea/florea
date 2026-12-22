@@ -289,6 +289,19 @@ details>summary::-webkit-details-marker{display:none}
 .oitem{display:grid;gap:4px;padding:12px;border-radius:var(--r-sm);background:var(--ivory)}
 .oitem header{display:flex;justify-content:space-between;gap:10px;font-size:17px}
 .oitem__price{margin-top:2px}
+.oitem__acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.oi-list{display:grid;gap:6px;max-height:min(264px,36dvh);overflow:auto;margin:0;padding:2px;list-style:none;overscroll-behavior:contain}
+#item-dlg form,#item-dlg .stack,.oi-list{grid-template-columns:minmax(0,1fr)}
+.oi-list li{margin:0;padding:0;border:0}
+#item-dlg .row{gap:14px;align-items:start}
+.oi-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--ctl);border-radius:var(--r-sm);background:var(--white);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.oi-list button>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.oi-list button>span:last-child{white-space:nowrap}
+.oi-list s{color:var(--muted)}
+.oi-list strong{color:var(--plum)}
+.oi-picked{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--ivory)}
+.oi-picked>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dlg-line--bad strong,.dlg-line--bad span{color:var(--error);white-space:normal}
 .oitem__edit>summary{color:var(--mauve);font-weight:600;min-height:44px;display:flex;align-items:center}
 .edit-order{margin-top:14px}
 .edit-order>summary{min-height:48px;display:flex;align-items:center}

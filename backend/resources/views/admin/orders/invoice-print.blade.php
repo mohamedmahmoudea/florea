@@ -23,11 +23,12 @@
   .sheet header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   .shop{display:none}
   .parties{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;font-size:14px}
-  .parties>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .parties>div{border-radius:8px;padding:8px 10px;background:var(--paper)}
   .sheet table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}
   .sheet th,.sheet td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
   .sheet .n{text-align:left;white-space:nowrap;overflow-wrap:normal}
   .sheet .sums{margin-inline-start:auto;max-width:320px}
+  .sheet .sums td{border-bottom:0}
   .sums .strong td{font-weight:700;background:var(--blush)}
   .thanks{margin-top:8px;font-weight:700;color:var(--plum)}
   /* a receipt printer has one colour and burns a dark block: black words only */
@@ -40,13 +41,14 @@
   .sheet--roll .shop{display:block;font-size:1.35em;font-weight:700}
   .sheet--roll h1{font-size:1.1em;margin:0}
   .sheet--roll .parties{display:block;font-size:1em;margin:0 0 2mm}
-  .sheet--roll .parties>div{border:0;border-radius:0;padding:0 0 1.5mm}
+  .sheet--roll .parties>div{border-radius:0;padding:0 0 1.5mm}
   .sheet--roll table{font-size:1em;margin-bottom:2mm}
   .sheet--roll th,.sheet--roll td{padding:1mm .5mm;border-bottom:1px dashed}
   .sheet--roll small,.sheet--roll .muted{font-size:.9em}
   .sheet--roll .col-price{display:none}
   .sheet--roll .sums{max-width:none}
   .sheet--roll .thanks{text-align:center;margin:0}
+  @media screen and (max-width:560px){.parties{font-size:13px}}
   @media (max-width:560px){.bar .papers{order:9;width:100%}.bar .btn--primary{margin-inline-start:auto}}
   @media print{
     .bar{display:none}

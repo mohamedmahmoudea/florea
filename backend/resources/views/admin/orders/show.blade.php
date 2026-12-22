@@ -77,7 +77,9 @@
 </section>
 
 <section class="card stack" aria-labelledby="h-items">
-  <h2 id="h-items">اللي في الطلب</h2>
+  <div class="between"><h2 id="h-items">اللي في الطلب</h2>
+    @if (! $editRefusal)<button type="button" class="btn btn--sm" data-item-add>+ ضيف منتج</button>@endif</div>
+  @if ($editRefusal)<p class="hint">{{ $editRefusal }}</p>@endif
   @foreach ($order->items as $it)
     <article class="oitem">
       <header><strong>{{ $it->name_snapshot }}</strong><bdi class="muted">× {{ Fmt::num($it->qty) }}</bdi></header>
@@ -91,6 +93,12 @@
         @if ($it->unit_price === null)<span class="badge badge--cream">السعر لسه هيتحدد</span>
         @else <bdi>{{ Fmt::money($it->unit_price) }}</bdi> للواحدة · <strong><bdi>{{ Fmt::money($it->unit_price * $it->qty) }}</bdi></strong>@endif
       </p>
+      @if (! $editRefusal)
+        <div class="oitem__acts">
+          <button type="button" class="btn btn--sm" data-item-replace="{{ $it->id }}">بدّل المنتج</button>
+          @if ($order->items->count() > 1)<button type="button" class="btn btn--sm btn--danger" data-item-remove="{{ $it->id }}">شيله من الطلب</button>@endif
+        </div>
+      @endif
       @include('admin.orders.partials.item-form', ['order' => $order, 'it' => $it])
     </article>
   @endforeach
@@ -112,6 +120,7 @@
 </section>
 
 @include('admin.orders.partials.edit-form', ['order' => $order])
+@if (! $editRefusal)@include('admin.orders.partials.item-dialog')@endif
 
 <section class="card stack" aria-labelledby="h-ev">
   <h2 id="h-ev">اللي حصل في الطلب</h2>

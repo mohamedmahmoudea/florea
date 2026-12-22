@@ -27,6 +27,19 @@
     setTimeout(function () { t.remove(); }, kind === "error" ? 6000 : 3500);
   };
 
+  /* What was saved is said on the page that opens after it; the same page comes back where it was. */
+  var SAID = "fa-said";
+  function say(msg, url) {
+    try { sessionStorage.setItem(SAID, JSON.stringify({ m: msg, p: new URL(url, location.href).pathname, y: new URL(url, location.href).pathname === location.pathname ? window.scrollY : 0 })); } catch (e) { /* storage blocked: saved all the same */ }
+  }
+  function said() {
+    var d;
+    try { d = JSON.parse(sessionStorage.getItem(SAID)); sessionStorage.removeItem(SAID); } catch (e) { return; }
+    if (!d || d.p !== location.pathname) return;
+    if (d.y) window.scrollTo(0, d.y);
+    FA.toast(d.m);
+  }
+
   /* ---------- drafts ---------- */
   function draftFields(form) {
     var out = [];
@@ -89,7 +102,7 @@
   }
 
   function showErrors(form, errors) {
-    var first = null;
+    var first = null, top = null;
     Object.keys(errors || {}).forEach(function (key) {
       var el = fieldFor(form, key);
       var p = document.createElement("p");
@@ -103,9 +116,11 @@
         if (!first) first = el;
       } else {
         form.insertBefore(p, form.firstChild);
+        top = p;
       }
     });
     if (first) { first.focus(); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    else if (top) top.scrollIntoView({ block: "center", behavior: "smooth" }); // an error of no field, above a button far below
   }
 
   function showOffline(form, retry) {
@@ -180,7 +195,7 @@
           }
           var d = r.data || {};
           form.dispatchEvent(new CustomEvent("fa:saved", { bubbles: true, detail: d }));
-          if (d.redirect) { location.href = d.redirect; return; }
+          if (d.redirect) { if (d.message) say(d.message, d.redirect); location.href = d.redirect; return; }
           FA.toast(d.message || "اتحفظ");
           if (d.reload) location.reload();
         })
@@ -334,6 +349,7 @@
     var more = document.querySelector("[data-needs-more]"); // «محتاج منك» on a phone: the rest of the list
     if (more) more.addEventListener("click", function () { document.querySelector("[data-needs]").classList.add("is-open"); more.remove(); });
     FA.restoreDraft();
+    said();
     var badge = document.querySelectorAll("[data-badge]");
     if (badge.length && document.body.dataset.badgeUrl) {
       FA.poll(document.body.dataset.badgeUrl, 60000, function (d) {

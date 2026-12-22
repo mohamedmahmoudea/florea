@@ -16,6 +16,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Reports\Kit\Brand;
 use App\Reports\OrderInvoice;
+use App\Services\OrderItemEditor;
 use App\Services\OrderPlacer;
 use App\Services\OrderRepricer;
 use App\Support\Fmt;
@@ -71,6 +72,9 @@ class OrderController extends Controller
             'tab' => 'orders',
             'order' => $order,
             'wa' => $wa,
+            'editRefusal' => OrderItemEditor::refusal($order),
+            'seen' => OrderItemEditor::stamp($order),
+            'products' => Product::query()->orderBy('sort')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'price', 'old_price', 'discount_percent', 'lead_days', 'visible']),
             'mails' => MailLog::query()->where('order_id', $order->id)->where('key', '!=', 'admin_new_order')->orderBy('id')->get(),
             'events' => $order->events->sortByDesc(fn ($e) => $e->at->timestamp * 1000000 + $e->id)->values(),
         ]);
@@ -150,7 +154,8 @@ class OrderController extends Controller
         ], ['colors.max' => 'الألوان طويلة قوي، اختصرها.', '*.integer' => 'اكتب رقم صحيح (من غير كسور).', '*.min' => 'الرقم مايكونش بالسالب.', 'qty.max' => 'الكمية لحد ٢٠ بس.']);
 
         // The form always sends the field, so only a real change is written: saving a price keeps the customer's own choice.
-        $note = null;
+        $notes = [];
+        $name = 'بند «'.Str::limit($item->name_snapshot, 40).'»';
         if (array_key_exists('colors', $data)) {
             $new = trim((string) $data['colors']);
             $old = $item->colorsLine();
@@ -160,15 +165,24 @@ class OrderController extends Controller
                 if (! empty($item->spec['colors'])) {
                     $data['spec'] = ['colors' => []] + $item->spec;
                 }
-                $note = Str::limit('اتغيّرت ألوان «'.Str::limit($item->name_snapshot, 40).'» من «'.($old ?: 'مفيش').'» لـ «'.($new ?: 'مفيش').'»', 252);
+                $notes[] = Str::limit('اتغيّرت ألوان «'.Str::limit($item->name_snapshot, 40).'» من «'.($old ?: 'مفيش').'» لـ «'.($new ?: 'مفيش').'»', 252);
             }
         }
 
-        DB::transaction(function () use ($item, $order, $data, $repricer, $note, $request) {
-            $old = (int) Order::query()->withMoney()->findOrFail($order->id)->items_total;
+        $money = fn (?int $n) => $n === null ? 'لسه هيتحدد' : Fmt::money($n);
+
+        DB::transaction(function () use ($item, $order, $data, $repricer, $notes, $name, $money, $request) {
+            $old = (int) Order::query()->withMoney()->lockForUpdate()->findOrFail($order->id)->items_total;
+            $was = $item->refresh()->only(['unit_price', 'qty']);
             $item->update($data);
             $repricer->sync($order, $old);
-            if ($note !== null) {
+            if ($was['unit_price'] !== $item->unit_price) {
+                $notes[] = $name.': السعر بقى '.$money($item->unit_price).' بدل '.$money($was['unit_price']);
+            }
+            if ($was['qty'] !== $item->qty) {
+                $notes[] = $name.': الكمية بقت '.Fmt::num($item->qty).' بدل '.Fmt::num($was['qty']);
+            }
+            foreach ($notes as $note) {
                 OrderEvent::create([
                     'order_id' => $order->id, 'status' => $order->status->value,
                     'at' => now(), 'note' => $note, 'user_id' => $request->user()->id,

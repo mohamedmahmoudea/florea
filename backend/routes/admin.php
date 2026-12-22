@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\FamilyController;
 use App\Http\Controllers\Admin\MailController;
 use App\Http\Controllers\Admin\MoreController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\OrderItemController;
 use App\Http\Controllers\Admin\OrderPhotoController;
 use App\Http\Controllers\Admin\OrderStatusController;
 use App\Http\Controllers\Admin\PaymentController;
@@ -69,6 +70,9 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
     Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
     Route::get('orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::patch('orders/{order}', [OrderController::class, 'update'])->whereNumber('order')->name('orders.update');
+    Route::post('orders/{order}/items', [OrderItemController::class, 'store'])->whereNumber('order')->name('orders.items.store');
+    Route::put('orders/{order}/items/{item}', [OrderItemController::class, 'replace'])->whereNumber(['order', 'item'])->name('orders.items.replace');
+    Route::delete('orders/{order}/items/{item}', [OrderItemController::class, 'destroy'])->whereNumber(['order', 'item'])->name('orders.items.destroy');
     Route::patch('orders/{order}/items/{item}', [OrderController::class, 'updateItem'])->whereNumber(['order', 'item'])->name('orders.items.update');
     Route::post('orders/{order}/status', [OrderStatusController::class, 'store'])->whereNumber('order')->name('orders.status');
     Route::post('orders/{order}/payments', [PaymentController::class, 'store'])->whereNumber('order')->name('orders.payments.store');

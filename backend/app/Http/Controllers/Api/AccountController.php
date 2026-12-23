@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Services\CustomerTokens;
 use App\Support\BagLines;
 use App\Support\Phone;
+use App\Support\Unfinished;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +53,7 @@ class AccountController extends Controller
             return response()->json(['error' => 'phone_taken'], 422);
         }
 
-        return $this->signedIn($customer, 201);
+        return $this->signedIn($request, $customer, 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -73,7 +74,7 @@ class AccountController extends Controller
         $customer->last_login_at = now();
         $customer->save();
 
-        return $this->signedIn($customer, 200);
+        return $this->signedIn($request, $customer, 200);
     }
 
     public function logout(Request $request): JsonResponse
@@ -136,8 +137,10 @@ class AccountController extends Controller
         return is_string($p) && mb_strlen($p) >= 8 && strlen($p) <= 72; // bcrypt reads 72 bytes
     }
 
-    private function signedIn(Customer $customer, int $status): JsonResponse
+    private function signedIn(Request $request, Customer $customer, int $status): JsonResponse
     {
+        Unfinished::forget($request); // whatever number this browser had typed first
+
         return response()->json(['token' => $this->tokens->issue($customer)] + $this->state($customer), $status, [], JSON_UNESCAPED_UNICODE);
     }
 

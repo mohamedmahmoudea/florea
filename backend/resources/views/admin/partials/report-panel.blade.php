@@ -1,7 +1,7 @@
 {{--
   The «تقرير» button of a list page and its window: the period, then PDF or Excel. The page's own filters go with it.
   $action: the report's path · $title · $filters: query key => value, as the page reads them · $lines: the same filters in words
-  ([label, value]) · $period: the period to start on · $class: for the button · $live: ids of fields typed on the page after it loaded, query key => id
+  ([label, value]) · $period: the period to start on, or false when the page has none · $class: for the button · $live: ids of fields typed on the page after it loaded, query key => id
 --}}
 @php
     use App\Reports\Period;
@@ -15,7 +15,7 @@
   <form method="get" action="{{ url($action) }}" data-report-form data-live='@json($live ?? (object) [])'>
     <h2 id="r-title">{{ $title }}</h2>
     @foreach (array_filter($filters) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-    @include('admin.partials.period-fields', ['period' => Period::of($period)])
+    @if ($period !== false)@include('admin.partials.period-fields', ['period' => Period::of($period)])@endif
     <p class="dlg-note" data-report-filters @if (empty($lines)) hidden @endif>الفلتر اللي على الصفحة داخل في التقرير: <b data-text>{{ collect($lines)->map(fn ($l) => $l[0].' '.$l[1])->implode('، ') }}</b></p>
     @include('admin.partials.paper-field')
     <p class="form-error" data-report-error role="alert" hidden></p>

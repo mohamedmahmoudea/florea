@@ -321,7 +321,7 @@ class StoreGuides
 
         return preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)\)/u', function ($m) {
             [$path] = explode('#', $m[2]);
-            $there = $path === '' || in_array($path, ['faq/', 'how-to-order/', 'about/'], true) || isset($this->pages[$path]) || isset($this->files[$this->slugOf($path)]);
+            $there = $path === '' || in_array($path, ['faq/', 'how-to-order/', 'about/', 'privacy/'], true) || isset($this->pages[$path]) || isset($this->files[$this->slugOf($path)]);
 
             return $there ? '<a href="'.($this->lang === 'en' ? 'en/' : './').$m[2].'">'.$m[1].'</a>' : $m[1];
         }, $html);

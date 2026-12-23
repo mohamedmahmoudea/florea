@@ -32,14 +32,14 @@ use RuntimeException;
  *
  * All these folders are generated, so they are not in git. They are rebuilt on every deploy (`florea:build-pages`) and after
  * every catalog change in the dashboard (AppServiceProvider). A missing page falls back to product.html?id= (.htaccess).
- * The other pages (home, /faq/, /about/, /how-to-order/) and both templates are written by scripts/build-pages.mjs.
+ * The other pages (home, /faq/, /about/, /how-to-order/, /privacy/) and both templates are written by scripts/build-pages.mjs.
  */
 class StorePages
 {
     public const FOLDER = 'products';
 
     /** Pages with an address of their own besides the products, the same in both languages (PATHS in scripts/build-pages.mjs). */
-    public const PATHS = ['' => 'الرئيسية', 'faq/' => 'أسئلة شائعة', 'about/' => 'عن فلوريا', 'how-to-order/' => 'إزاي تطلب'];
+    public const PATHS = ['' => 'الرئيسية', 'faq/' => 'أسئلة شائعة', 'about/' => 'عن فلوريا', 'how-to-order/' => 'إزاي تطلب', 'privacy/' => 'الخصوصية'];
 
     /** Set in the old demo catalog: not a real number, so it is never published as a contact. */
     private const PLACEHOLDER_WHATSAPP = '201000000000';

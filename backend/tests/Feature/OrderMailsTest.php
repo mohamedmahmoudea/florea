@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\OrderMail;
 use App\Mail\ShopMails;
 use App\Models\MailLog;
 use App\Models\Order;
@@ -281,9 +280,9 @@ class OrderMailsTest extends TestCase
         $this->get('/admin/mails/order_received/preview')->assertRedirect();
         $this->actingAs($this->admin);
         foreach (array_keys(ShopMails::MAILS) as $key) {
-            $res = $this->get("/admin/mails/{$key}/preview")->assertOk()->assertSee('FL-0042');
+            $res = $this->get("/admin/mails/{$key}/preview")->assertOk()->assertSee($key === 'admin_unfinished' ? '/admin/unfinished' : 'FL-0042');
             $this->assertStringContainsString("sandbox; default-src 'none'", (string) $res->headers->get('Content-Security-Policy'));
-            $this->assertNotSame('', trim((string) OrderMail::sample($key)->render()));
+            $this->assertNotSame('', trim((string) ShopMails::sample($key)->render()));
         }
         $this->get('/admin/mails/nope/preview')->assertNotFound();
         $this->putJson('/admin/mails/nope', ['on' => true])->assertNotFound();

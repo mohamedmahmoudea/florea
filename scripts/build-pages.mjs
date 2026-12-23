@@ -48,7 +48,7 @@ const FULL_NAME = { ar: "فلوريا للورد والهدايا هاند مي�
 const RAFEEQ = { ar: "https://rafeeqbooks.com/", en: "https://rafeeqbooks.com/en" };
 
 /** Pages with an address of their own in both languages, "" = home. */
-export const PATHS = ["", "faq/", "about/", "how-to-order/"];
+export const PATHS = ["", "faq/", "about/", "how-to-order/", "privacy/"];
 export const pageUrl = (lang, path) => `${siteUrl}/${lang === "en" ? "en/" : ""}${path}`;
 
 /* ---------- structured data ---------- */
@@ -141,12 +141,12 @@ function toEnglish(html, path, m) {
   // with a <base>, "#shop" alone would point at the Arabic home page
   html = html.replace(/href="#([\w-]+)"/g, `href="en/${path}#$1"`)
     .replace(/href="\.\/([^"]*)"/g, 'href="en/$1"')
-    .replace(/href="((?:faq|about|how-to-order|guides|products|collections|occasions)\/[^"]*)"/g, 'href="en/$1"')
+    .replace(/href="((?:faq|about|how-to-order|privacy|guides|products|collections|occasions)\/[^"]*)"/g, 'href="en/$1"')
     .replaceAll(`href="${RAFEEQ.ar}"`, `href="${RAFEEQ.en}"`);
   return swap(html, /<a class="lang-btn"[^>]*>[^<]*<\/a>/, `<a class="lang-btn" id="lang-btn" href="./${path}" hreflang="ar" lang="ar">عربي</a>`);
 }
 
-/* ---------- faq/, about/, how-to-order/ ---------- */
+/* ---------- faq/, about/, how-to-order/, privacy/ ---------- */
 const CRUMB = { ar: { nav: "مسار الصفحة", home: "الرئيسية" }, en: { nav: "Breadcrumb", home: "Home" } };
 const dir = lang => lang === "en" ? "en/" : "./";
 const crumbs = (lang, h1) => `<nav class="crumbs" aria-label="${CRUMB[lang].nav}"><ol><li><a href="${dir(lang)}">${CRUMB[lang].home}</a></li><li aria-current="page">${h1}</li></ol></nav>`;
@@ -206,6 +206,63 @@ ${steps}
 <p>Every registered order has a code. The <a href="track.html">order tracking page</a> shows where it is, with the code and your mobile number.</p>
 <div class="doc-next"><a class="btn btn-dark" href="en/#shop">Choose your gift</a><a class="btn btn-outline" href="en/faq/">Questions</a></div>`;
     }
+  },
+  /* what the shop really collects: change it with the forms (docs/UNFINISHED-AND-NOTICES.md) */
+  "privacy/": {
+    ar: { h1: "الخصوصية: بياناتك عندنا", title: "الخصوصية وبياناتك عند فلوريا | فلوريا", desc: "فلوريا بتحفظ إيه من بياناتك لما تطلب أو تعمل حساب أو تكتب بياناتك وما تكمّلش، وبتستخدمها في إيه، ومين بيشوفها، وإزاي تطلب تعديلها أو مسحها." },
+    en: { h1: "Privacy: your details with us", title: "Privacy and your details at Floréa | Floréa", desc: "What Floréa keeps when you order, open an account or type your details without finishing, what we use it for, who sees it, and how to have it deleted." },
+    body: lang => lang === "ar" ? `<p>بنحتاج شوية بيانات عشان نعمل طلبك ونوصّله ونكلمك بخصوصه. هنا بنقولك بنحفظ إيه، وليه، وإزاي يتمسح.</p>
+<h2>بنحفظ إيه؟</h2>
+<ul class="doc-list">
+<li>في الطلب: اسمك وموبايلك ومحافظتك، والقطع اللي طلبتها وألوانها وكلام الكارت. ولو كتبتهم: إيميلك، والميعاد، وملاحظاتك، ومكان التوصيل على الخريطة. وبنسجّل معاه عنوان التوصيل والمدفوع اللي بنتفق عليهم معاك.</li>
+<li>لو طلبت برواز بصورتك: الصورة اللي رفعتها، عشان نشتغل عليها.</li>
+<li>في الحساب: اسمك وموبايلك، ومفضّلتك وشنطتك وطلباتك، وكلمة سر مشفّرة محدش عندنا يقدر يقراها.</li>
+<li>على جهازك إنت: شنطتك ومفضّلتك، وبيانات آخر طلب عشان ماتكتبهاش تاني، وأكواد طلباتك، ورقم عشوائي بيميّز المتصفح ده.</li>
+</ul>
+<h2>كتبت بياناتك وما كمّلتش؟</h2>
+<p>أول ما تكتب موبايل أو إيميل صحيح في الطلب أو الحساب الجديد، بنحفظ الاسم والموبايل والإيميل والمحافظة والقطع اللي في شنطتك، حتى لو ما ضغطتش على زرار الإرسال. ده عشان نقدر نكلمك ونساعدك لو حاجة وقفت معاك.</p>
+<ul class="doc-list">
+<li>كلمة السر والملاحظات ومكانك على الخريطة مش بنحفظهم قبل ما تضغط.</li>
+<li>لو اخترت صورة لبرواز، بتترفع أول ما تختارها، وبنمسحها بعد كام يوم لو ما طلبتش. ولو ليك حساب، شنطتك بتتحفظ فيه بكلام الكارت.</li>
+<li>البيانات دي بتتمسح لوحدها أول ما تكمّل طلبك أو حسابك، أو بعد ٣٠ يوم.</li>
+<li>عايزها تتمسح قبل كده؟ ابعتلنا وهنمسحها.</li>
+</ul>
+<h2>بنستخدمها في إيه؟</h2>
+<p>في تأكيد الطلب وتجهيزه وتوصيله، ومتابعته معاك بالتليفون أو واتساب أو الإيميل، وفي الرد على أسئلتك ومساعدتك تكمّل طلبك.</p>
+<h2>مين بيشوفها؟</h2>
+<p>فريق فلوريا المسؤول عن الطلبات، واللي بيوصّل الطلب بالقدر اللي يوصّله بس. مش بنبيع بياناتك لحد.</p>
+<p>لو معاك كود من عائلة متاجرنا، الكود بيقول إن العرض ليك وبس. مفيهوش اسمك ولا موبايلك.</p>
+<h2>القياس والإعلانات</h2>
+<p>ممكن الموقع يستخدم أدوات من ميتا وجوجل عشان نعرف الصفحات والإعلانات اللي بتفيد. اسمك وموبايلك وإيميلك مش بيتبعتوا ليهم.</p>
+<h2>عايز تعدّل بياناتك أو تمسحها؟</h2>
+<p>كلّمنا على واتساب أو بالتليفون: <a href="https://wa.me/${settings.whatsapp}" dir="ltr">${PHONE}</a></p>
+<div class="doc-next"><a class="btn btn-dark" href="./#shop">شوف الهدايا</a><a class="btn btn-outline" href="how-to-order/">إزاي تطلب</a></div>`
+      : `<p>We need a few details to make your order, deliver it and contact you about it. This page says what we keep, why, and how to have it deleted.</p>
+<h2>What do we keep?</h2>
+<ul class="doc-list">
+<li>With an order: your name, mobile number and governorate, the pieces you ordered, their colours and the card's words. If you wrote them: your email, the date, your notes and the delivery place on the map. We add the delivery address and the payments we agree on with you.</li>
+<li>If you ordered a frame with your photo: the photo you uploaded, so we can work on it.</li>
+<li>With an account: your name and mobile number, your favourites, bag and orders, and an encrypted password that nobody here can read.</li>
+<li>On your own device: your bag and favourites, and the details of your last order so you do not type them again, your order codes, and a random number that marks this browser.</li>
+</ul>
+<h2>Typed your details and did not finish?</h2>
+<p>As soon as you type a valid mobile number or email in the order or new-account form, we keep the name, mobile number, email, governorate and the pieces in your bag, even if you do not press send. This lets us contact you and help if something stopped you.</p>
+<ul class="doc-list">
+<li>Your password, notes and place on the map are not kept before you press.</li>
+<li>If you choose a photo for a frame, it is uploaded as soon as you choose it, and we delete it after a few days if you do not order. If you have an account, your bag is kept in it with the card's words.</li>
+<li>These details are deleted on their own as soon as you finish your order or account, or after 30 days.</li>
+<li>Want them deleted sooner? Message us and we will delete them.</li>
+</ul>
+<h2>What do we use them for?</h2>
+<p>To confirm, make and deliver your order, to follow it with you by phone, WhatsApp or email, and to answer your questions and help you finish your order.</p>
+<h2>Who sees them?</h2>
+<p>The Floréa team that handles orders, and whoever delivers the order, only as much as delivery needs. We do not sell your details to anyone.</p>
+<p>If you have a code from our family of shops, the code only says that the offer is yours. It does not hold your name or mobile number.</p>
+<h2>Measurement and ads</h2>
+<p>The website may use tools from Meta and Google to learn which pages and ads are useful. Your name, mobile number and email are not sent to them.</p>
+<h2>Want to correct or delete your details?</h2>
+<p>Talk to us on WhatsApp or by phone: <a href="https://wa.me/${settings.whatsapp}">${PHONE}</a></p>
+<div class="doc-next"><a class="btn btn-dark" href="en/#shop">See the gifts</a><a class="btn btn-outline" href="en/how-to-order/">How to order</a></div>`
   },
   "about/": {
     type: "AboutPage",

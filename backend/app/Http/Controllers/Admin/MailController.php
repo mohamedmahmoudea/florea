@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\Responds;
 use App\Http\Controllers\Controller;
-use App\Mail\OrderMail;
 use App\Mail\ShopMails;
 use App\Models\MailLog;
 use App\Services\OrderMailer;
@@ -51,15 +50,17 @@ class MailController extends Controller
         $on = (bool) $request->validate(['on' => ['required', 'boolean']])['on'];
         ShopMails::save(['on' => [$key => $on]]);
 
-        return $this->saved($request, 'ميل «'.ShopMails::MAILS[$key]['label'].'» '.($on ? 'اتشغّل' : 'اتقفل'), url('/admin/mails'));
+        return $this->saved($request, ShopMails::forAdmin($key)
+            ? '«'.ShopMails::MAILS[$key]['label'].'» '.($on ? 'هيوصلك بميل كمان.' : 'بقى في الجرس بس.')
+            : 'ميل «'.ShopMails::MAILS[$key]['label'].'» '.($on ? 'اتشغّل' : 'اتقفل'), url('/admin/mails'));
     }
 
-    /** The real template with an order nobody placed. It runs in a sandboxed frame and may load nothing. */
+    /** The real template with an order (or a visitor) that never was. It runs in a sandboxed frame and may load nothing. */
     public function preview(string $key)
     {
         abort_unless(ShopMails::has($key), 404);
 
-        return response(OrderMail::sample($key)->page())->withHeaders([
+        return response(ShopMails::sample($key)->page())->withHeaders([
             'Content-Security-Policy' => "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'self'",
             'Cache-Control' => 'private, no-store',
         ]);

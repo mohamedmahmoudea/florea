@@ -27,6 +27,16 @@
     return ref;
   }
 
+  /* this browser's own key: the server keeps a hash of it, to know a half-filled form again and to drop it with the order */
+  let visitor = "";
+  FL.visitor = () => {
+    if (!visitor) {
+      visitor = store("fl-visitor") || "";
+      if (!/^[A-Za-z0-9-]{20,64}$/.test(visitor)) { visitor = uuid(); store("fl-visitor", visitor); }
+    }
+    return visitor;
+  };
+
   const val = id => { const el = FL.$("#" + id); return el ? el.value : ""; };
 
   /* prices are never sent: the server prices every line itself */
@@ -42,7 +52,7 @@
     const body = { customer, items };
     /* the code is not part of the bag's signature: whatever happens to it, one bag makes one order */
     const f = FL.family && FL.family.benefit();
-    return Object.assign({ client_ref: refFor(JSON.stringify(body)) }, body, f ? { family: { token: f.token, items_total: f.items_total, discount: f.discount } } : {});
+    return Object.assign({ client_ref: refFor(JSON.stringify(body)), visitor: FL.visitor() }, body, f ? { family: { token: f.token, items_total: f.items_total, discount: f.discount } } : {});
   };
 
   const busy = on => {
@@ -63,6 +73,7 @@
     let w = null;
     if (wa || igUrl) { try { w = window.open("", "_blank"); } catch { w = null; } }
     busy(true);
+    FL.holdTyped(true);
     try {
       let code = null, answer = null;
       const benefit = FL.family ? FL.family.benefit() : null;
@@ -103,6 +114,7 @@
     } finally {
       busy(false);
       sending = false;
+      FL.holdTyped(false);
     }
   };
 
@@ -114,9 +126,59 @@
     if (FL.family) FL.family.used();
     FL.state.done = code;
     store("fl-ref", "");
+    FL.dropTyped();
     FL.save();
     FL.renderCart();
     if (FL.onOrderDone) FL.onOrderDone(code);
+  }
+
+  /* ---- «ما كمّلوش» (docs/UNFINISHED-AND-NOTICES.md): once a real mobile or email is typed in the order form or the new-account
+     form, the fields named here are kept, so the shop can help whoever stops half way. Never a password, a note, a card, a photo,
+     a date or the place on the map. Nothing comes back, and a failure is silent. ---- */
+  const FORMS = {
+    checkout: { form: "#cart-form", name: "c-name", phone: "c-phone", email: "c-email", governorate: "c-gov" },
+    register: { form: "#a-new", name: "a-new-name", phone: "a-new-phone" }
+  };
+  let next = "", last = "", wait = 0, held = false;
+  function typed(stage) {
+    const at = FORMS[stage], phone = val(at.phone), email = at.email ? val(at.email).trim() : "", trap = FL.$(`${at.form} [name=website]`);
+    const out = { visitor: FL.visitor(), stage };
+    if (FL.phoneOk(phone)) out.phone = FL.normPhone(phone);
+    if (email && FL.emailOk(email)) out.email = email;
+    if (!out.phone && !out.email) return "";
+    if (val(at.name).trim()) out.name = val(at.name).trim();
+    if (at.governorate && val(at.governorate)) out.governorate = val(at.governorate);
+    if (trap && trap.value) out.website = trap.value; /* only a robot sees this field */
+    out.items = FL.state.cart.slice(0, 20).map(l => l.kind === "custom"
+      ? { type: l.spec.type, qty: 1, colors: (l.spec.colors || []).join("، ") }
+      : { id: l.id, qty: l.qty, colors: l.colors || "" });
+    return JSON.stringify(out);
+  }
+  const later = () => { clearTimeout(wait); wait = next && !held ? setTimeout(sendTyped, 1500) : 0; };
+  FL.dropTyped = () => { next = ""; later(); };
+  /* on while the form itself is being sent, so the two never cross; off again, and what did not go in is kept after all */
+  FL.holdTyped = on => { held = on; later(); };
+  function sendTyped() {
+    clearTimeout(wait); wait = 0;
+    const body = next;
+    if (held || !body || body === last || (FL.account && FL.account())) return;
+    last = body;
+    const again = () => { if (last === body) last = ""; }; /* not kept: the next key, or leaving, sends it again */
+    try {
+      /* keepalive: it still goes out while the page is closing */
+      fetch(window.FLOREA.apiUrl + "/unfinished", { method: "POST", body, keepalive: true, headers: { Accept: "application/json", "Content-Type": "application/json" } })
+        .then(r => { if (!r.ok && r.status !== 429) again(); }, again);
+    } catch { again(); }
+  }
+  if (document.addEventListener && window.addEventListener) {
+    document.addEventListener("input", e => {
+      const stage = Object.keys(FORMS).find(k => e.target.closest && e.target.closest(FORMS[k].form));
+      if (!stage) return;
+      next = typed(stage);
+      later();
+    });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sendTyped(); });
+    window.addEventListener("pagehide", sendTyped);
   }
 
   /* ---- the delivery place on Google Maps, optional: the phone's own place, or a link pasted from Google Maps

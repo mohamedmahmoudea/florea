@@ -11,7 +11,9 @@ use App\Services\Attention;
 use App\Services\Family\FamilySnapshot;
 use App\Services\StorePages;
 use App\Support\IndexNow;
+use App\Support\Notices;
 use App\Support\Phone;
+use App\Support\Unfinished;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -65,6 +67,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('account', fn (Request $r) => Limit::perMinute(120)->by('acct:'.$r->ip()));
         RateLimiter::for('account-claim', fn (Request $r) => Limit::perMinute(10)->by('acct-claim:'.$r->ip()));
 
+        // forms still being typed: over the limit nothing is kept, and the answer stays the same empty one
+        RateLimiter::for('unfinished', fn (Request $r) => array_map(fn (Limit $l) => $l->response(fn () => response()->noContent()), [
+            Limit::perMinute(20)->by('unfinished-m:'.(Unfinished::visitor($r) ?? 'ip:'.$r->ip())),
+            Limit::perHour(200)->by('unfinished-h:'.$r->ip()),
+        ]));
+
         RateLimiter::for('reports', fn (Request $r) => Limit::perMinute(20)->by('reports:'.($r->user()?->id ?? $r->ip()))
             ->response(fn () => back()->with('error', 'طلبت ملفات كتير ورا بعض. استنى دقيقة وجرّب تاني.')));
         RateLimiter::for('mail-test', fn (Request $r) => array_map(
@@ -77,6 +85,9 @@ class AppServiceProvider extends ServiceProvider
             $model::saved(Attention::forget(...));
             $model::deleted(Attention::forget(...));
         }
+
+        Unfinished::register();
+        Notices::register();
 
         $this->rebuildStorePagesAfterCatalogChanges();
     }

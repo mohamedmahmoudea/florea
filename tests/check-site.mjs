@@ -14,7 +14,7 @@ const list = (dir, exts) => {
 };
 const read = rel => readFileSync(join(ROOT, rel), 'utf8');
 /* written by scripts/build-pages.mjs, beside the pages at the root */
-const CONTENT = ['faq', 'about', 'how-to-order'], SUBPAGES = [...CONTENT, 'en', ...CONTENT.map(d => `en/${d}`)].flatMap(d => list(d, ['.html'])).map(f => f.replaceAll('\\', '/'));
+const CONTENT = ['faq', 'about', 'how-to-order', 'privacy'], SUBPAGES = [...CONTENT, 'en', ...CONTENT.map(d => `en/${d}`)].flatMap(d => list(d, ['.html'])).map(f => f.replaceAll('\\', '/'));
 const htmlPages = () => [...list('', ['.html']), ...SUBPAGES];
 const textFiles = () => [...htmlPages(), ...list('assets/js', ['.js']), ...list('assets/css', ['.css']), ...list('scripts'), 'manifest.webmanifest'].filter(f => existsSync(join(ROOT, f)));
 
@@ -358,7 +358,7 @@ check('english-twins', () => {
     const text = read(f).replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, '').replace(/<img class="logo-ar[^>]*>|<span class="logo-ar">[\s\S]*?فلوريا[^<]*<\/span>|<a class="lang-btn"[^>]*>[^<]*<\/a>|<span lang="ar"[^>]*>[^<]*<\/span>/g, '');
     const m = text.match(/.{0,30}[\u0600-\u06FF].{0,30}/);
     if (m) errors.push(`${f}: Arabic text: ${m[0]}`);
-    const bare = text.match(/<a\b[^>]*href="(?:#[\w-]+|\.\/#[^"]*|(?:products|faq|about|how-to-order|guides|collections|occasions)\/[^"]*)"/);
+    const bare = text.match(/<a\b[^>]*href="(?:#[\w-]+|\.\/#[^"]*|(?:products|faq|about|how-to-order|privacy|guides|collections|occasions)\/[^"]*)"/);
     if (bare) errors.push(`${f}: link leaves the English pages: ${bare[0].slice(0, 80)}`);
   }
   return errors;

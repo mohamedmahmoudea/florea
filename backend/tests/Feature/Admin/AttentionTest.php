@@ -99,7 +99,7 @@ class AttentionTest extends TestCase
         $this->product('tulip');
         $this->assertSame([], $this->alerts());
         $this->get('/admin')->assertOk()->assertSee('كله تمام، مفيش حاجة ناقصة')->assertDontSee('محتاج منك');
-        $this->getJson('/admin/badge')->assertExactJson(['new' => 0, 'urgent' => 0]);
+        $this->getJson('/admin/badge')->assertExactJson(['new' => 0, 'urgent' => 0, 'unfinished' => 0, 'notices' => 0]);
     }
 
     public function test_each_count_is_the_rows_of_the_list_it_opens(): void
@@ -130,7 +130,7 @@ class AttentionTest extends TestCase
         $this->get('/admin')->assertOk()->assertSee('محتاج منك')->assertSeeInOrder([
             'طلبين جداد مستنيين ردّك', 'أقدم واحد مستني من ٣ أيام', 'ميعاد التسليم عدّى على طلب واحد', 'السعر لسه ماتحددش في طلب واحد', 'ميل واحد ماوصلش في آخر ٧ أيام', 'منتجين من غير سعر', 'منتجين من غير صورة', 'منتجين من غير تكلفة', 'اعرض الباقي',
         ]);
-        $this->getJson('/admin/badge')->assertExactJson(['new' => 2, 'urgent' => 5]);
+        $this->getJson('/admin/badge')->assertExactJson(['new' => 2, 'urgent' => 5, 'unfinished' => 0, 'notices' => 8]);
     }
 
     public function test_settings_that_show_on_the_store_and_the_mailer(): void

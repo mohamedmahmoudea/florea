@@ -119,7 +119,7 @@ class TodayAndCustomersTest extends TestCase
         Setting::current()->update(['whatsapp' => '201012314240']);
         $this->fixtures();
         // urgent: the new orders, the late one and the one with no price
-        $this->getJson('/admin/badge')->assertOk()->assertExactJson(['new' => 2, 'urgent' => 3]);
+        $this->getJson('/admin/badge')->assertOk()->assertExactJson(['new' => 2, 'urgent' => 3, 'unfinished' => 0, 'notices' => 8]);
     }
 
     public function test_badge_requires_login(): void

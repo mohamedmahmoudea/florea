@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SweepUnfinished;
 use App\Support\SafeNext;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // «ما كمّلوش»: looked at behind an answer, at most once every five minutes (the host has no scheduler)
+        $middleware->appendToGroup('web', SweepUnfinished::class);
+        $middleware->appendToGroup('api', SweepUnfinished::class);
         $middleware->redirectGuestsTo(
             fn (Request $request) => '/admin/login?next='.urlencode(SafeNext::fromGuestRequest($request))
         );

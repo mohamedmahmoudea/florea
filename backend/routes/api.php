@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\FamilyController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\TrackController;
+use App\Http\Controllers\Api\UnfinishedController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Middleware\AuthenticateCustomer;
 use App\Http\Middleware\RefreshFamily;
@@ -20,6 +21,8 @@ Route::middleware('throttle:120,1')->group(function () {
 
 Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:orders');
 Route::post('/uploads', [UploadController::class, 'store'])->middleware('throttle:uploads');
+// the order and new-account forms while they are being typed (App\Support\Unfinished): always an empty 204
+Route::post('/unfinished', UnfinishedController::class)->middleware('throttle:unfinished');
 Route::post('/track', [TrackController::class, 'show'])->middleware('throttle:track');
 
 // store accounts (bearer token, see App\Services\CustomerTokens)

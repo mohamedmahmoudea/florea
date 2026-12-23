@@ -4,6 +4,7 @@
 @php
     $icons = [
         'customers' => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 5.6"/>',
+        'unfinished' => '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
         'profit' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
         'data' => '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3"/>',
         'mails' => '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/>',
@@ -20,11 +21,12 @@
 <div class="page-head"><div><h1>المزيد</h1><p class="lede">الإعدادات والأدوات اللي مش بتحتاجها كل يوم.</p></div></div>
 <div class="menu">
   <a href="{{ url('/admin/customers') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['customers'] !!}</svg></span><span><strong>العملاء</strong><small>مين اشترى منك وكام مرة</small></span></a>
+  <a href="{{ url('/admin/unfinished') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['unfinished'] !!}</svg></span><span><strong>ما كمّلوش</strong><small>كتبوا رقمهم في الطلب أو الحساب ووقفوا في النص</small></span><span class="tab-badge" data-badge="unfinished" hidden></span></a>
   <a href="{{ url('/admin/profit') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['profit'] !!}</svg></span><span><strong>الأرباح</strong><small>المبيعات والتكلفة وصافي الربح، وملف PDF أو Excel</small></span></a>
   <a href="{{ url('/admin/data') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['data'] !!}</svg></span><span><strong>البيانات والتقارير</strong><small>نزّل أي جدول PDF أو Excel، أو كل البيانات في ملف واحد</small></span></a>
   <a href="{{ url('/admin/categories') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['categories'] !!}</svg></span><span><strong>الفئات</strong><small>اسم الفئة وترتيبها وإظهارها</small></span></a>
   <a href="{{ url('/admin/settings') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['settings'] !!}</svg></span><span><strong>الإعدادات</strong><small>واتساب، العربون، المحافظات</small></span></a>
-  <a href="{{ url('/admin/mails') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['mails'] !!}</svg></span><span><strong>الميلات</strong><small>ميلات الطلبات للعميل وليك: شغّل واقفل وشوف شكلها</small></span></a>
+  <a href="{{ url('/admin/mails') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['mails'] !!}</svg></span><span><strong>الميلات</strong><small>ميلات الطلبات للعميل وتنبيهاتك: شغّل واقفل وشوف شكلها</small></span></a>
   <a href="{{ url('/admin/theme') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['theme'] !!}</svg></span><span><strong>شكل الموقع</strong><small>المزاج والموسم والفاتح أو الداكن</small></span></a>
   <a href="{{ url('/admin/ambience') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['ambience'] !!}</svg></span><span><strong>أجواء الموسم</strong><small>تلج وورق شجر وبتلات وأنوار في بانر الصفحة الرئيسية، حسب الفصل والمناسبة</small></span></a>
   <a href="{{ url('/admin/popup') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['popup'] !!}</svg></span><span><strong>نافذة العروض</strong><small>النافذة اللي بتظهر لأول زيارة: شغّلها أو اقفلها أو غيّر كلامها</small></span></a>

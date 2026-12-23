@@ -889,6 +889,10 @@ html[lang="en"] .s-txt b{font-size:20px;line-height:1.2}
 .acct-field small,#c-email-h{font-weight:400;font-size:12.5px;line-height:1.6}
 .cart-form input,.cart-form select{scroll-margin-top:120px} /* a field that gets the focus for a mistake clears the bag's heading and the message */
 .acct-note{font-size:13.5px;color:var(--muted);margin:0}
+.kept-note{font-size:12.5px;line-height:1.6;color:var(--muted);margin:-8px 0 0}
+.kept-note[hidden]{display:none}
+.kept-note a{color:var(--mulberry);text-underline-offset:3px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html[data-scheme=dark] .a-tabs button[aria-selected=true]{background:var(--blush)}
 
 /* first-visit popup, "list" style (offer.js): logo band, title, one rounded row per offer with a small gold diamond */

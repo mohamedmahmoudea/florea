@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\UnfinishedForm;
 use App\Reports\Kit\Column;
 use App\Reports\Kit\Report;
 use App\Reports\Kit\Section;
@@ -41,6 +42,7 @@ final class Datasets
         'categories' => ['group' => 'products', 'label' => 'الفئات', 'about' => 'منتجات كل فئة ومبيعاتها', 'unit' => ['فئة واحدة', 'فئتين', 'فئات', 'فئة']],
         'customers' => ['group' => 'customers', 'label' => 'العملاء', 'about' => 'اللي طلبوا في الفترة: كام مرة وبكام', 'unit' => ['عميل واحد', 'عميلين', 'عملاء', 'عميل']],
         'accounts' => ['group' => 'customers', 'label' => 'حسابات الموقع', 'about' => 'كل اللي عملوا حساب، واشتروا بكام في الفترة', 'unit' => ['حساب واحد', 'حسابين', 'حسابات', 'حساب']],
+        'unfinished' => ['group' => 'customers', 'label' => 'ما كمّلوش', 'about' => 'اللي كتبوا رقمهم أو إيميلهم في الطلب أو الحساب الجديد وما كمّلوش', 'unit' => ['واحد', 'اتنين', 'أشخاص', 'شخص'], 'period' => false],
         'mails' => ['group' => 'other', 'label' => 'سجل الميلات', 'about' => 'الميلات اللي المتجر بعتها، وصلت ولا لأ', 'unit' => ['ميل واحد', 'ميلين', 'ميلات', 'ميل']],
     ];
 
@@ -71,6 +73,7 @@ final class Datasets
             'categories' => CategoriesReport::make($period),
             'customers' => CustomersReport::make($period, []),
             'accounts' => CustomersReport::make($period, ['accounts' => '1']),
+            'unfinished' => UnfinishedReport::make(UnfinishedForm::query()->visible()),
             'mails' => MailsReport::make($period),
         };
     }
@@ -98,6 +101,7 @@ final class Datasets
             'categories' => Category::query()->count() + ($lines()->whereNull('order_items.product_id')->exists() ? 1 : 0), // the custom gifts have a row of their own
             'customers' => $orders()->where('status', '!=', 'cancelled')->distinct()->count('phone'),
             'accounts' => Customer::query()->count(),
+            'unfinished' => UnfinishedForm::query()->visible()->count(),
             'mails' => tap(MailLog::query(), fn (Builder $q) => $period->apply($q, 'mail_logs.created_at'))->count(),
         };
     }
@@ -119,7 +123,7 @@ final class Datasets
         }
 
         return new Report('all-data', 'كل البيانات', $period->label(), $figures, $sections, [], null, [
-            'كل رقم فوق هو عدد صفوف الورقة بتاعته. «تجهيز الطلبات» و«كشف الشحن والتحصيل» و«قائمة الأسعار» و«حسابات الموقع» كاملين دايمًا، و«ملخص السنة بالشهور» للسنة كلها، والباقي في الفترة المكتوبة فوق.',
+            'كل رقم فوق هو عدد صفوف الورقة بتاعته. «تجهيز الطلبات» و«كشف الشحن والتحصيل» و«قائمة الأسعار» و«حسابات الموقع» و«ما كمّلوش» كاملين دايمًا، و«ملخص السنة بالشهور» للسنة كلها، والباقي في الفترة المكتوبة فوق.',
             'المبيعات = كل طلب مش ملغي وسعره معروف، بيوم تسجيله. والمدفوعات بيوم الدفع.',
             'الملف فيه بيانات العملاء وتكلفة المنتجات، فخليه معاك إنت.',
         ]);

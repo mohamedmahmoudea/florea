@@ -90,16 +90,23 @@
     if (dirty.size) push();
   }
 
+  /* from order.js; an older cached copy of it must never stop a sign-in */
+  const visitorKey = () => FL.visitor ? FL.visitor() : undefined;
+  const holdTyped = on => { if (FL.holdTyped) FL.holdTyped(on); };
+  const dropTyped = () => { if (FL.dropTyped) FL.dropTyped(); };
+
   function signIn(j) {
     acct = { token: j.token, name: j.customer.name, first: j.customer.first_name || j.customer.name, phone: j.customer.phone };
     saveAcct();
     apply(j, true);
+    dropTyped(); /* known by now, nothing more to keep */
     claimDevice();
     sync();
   }
 
   /* the token stopped working (signed out elsewhere, password reset by the shop): back to a guest, the device copy stays */
   function gone() {
+    dropTyped();
     acct = null; saveAcct(); dirty.clear(); saveDirty(); orders = null;
     sync();
     FL.toast(FL.u().aGone);
@@ -109,6 +116,7 @@
     if (dirty.size) await push();
     const keep = dirty.size > 0; /* not saved in the account: leave this device's copy alone rather than lose it */
     const token = acct.token;
+    dropTyped(); /* typed while signed in: not a guest's to keep */
     FL.api("/account/logout", {}, 4000, { token }).catch(() => { /* the token lapses by itself */ });
     const me = acct;
     acct = null; saveAcct(); dirty.clear(); saveDirty(); orders = null;
@@ -155,7 +163,7 @@
     const password = pass.value;
     pass.value = "";
     try {
-      const r = await call("/register", { name: FL.$("#c-name").value.trim(), phone: FL.normPhone(FL.$("#c-phone").value), password }, undefined, 5000);
+      const r = await call("/register", { name: FL.$("#c-name").value.trim(), phone: FL.normPhone(FL.$("#c-phone").value), password, visitor: visitorKey() }, undefined, 5000);
       if (r.status === 201 && r.json && r.json.token) { signIn(r.json); return "made"; }
       return r.status === 422 && r.json && r.json.error === "phone_taken" ? "taken" : "failed";
     } catch { return "failed"; }
@@ -195,6 +203,7 @@
     FL.$$(".drawer-acct").forEach(d => d.classList.toggle("is-in", !!acct));
     const f = $("#c-pass-f"), note = $("#c-acct-note");
     if (f) { f.hidden = !!acct; passEyes(f); }
+    if ($("#c-kept")) $("#c-kept").hidden = !!acct; /* nothing is kept early for someone signed in */
     if (note) { note.hidden = !acct; note.textContent = acct ? u.aOrderAcct(acct.first) : ""; }
     if (acct) [["#c-name", acct.name], ["#c-phone", acct.phone]].forEach(([s, v]) => { const el = $(s); if (el && !el.value) el.value = v; });
     if (FL.syncFavs && !FL.syncingAccount) { FL.syncingAccount = true; try { FL.syncFavs(); } finally { FL.syncingAccount = false; } } /* the favourites dialog's nudge */
@@ -223,6 +232,8 @@
       <form class="a-form" id="a-new" role="tabpanel" aria-labelledby="a-tab-new" novalidate${isIn ? " hidden" : ""}>
         ${fieldHTML("a-new-name", u.aName, 'autocomplete="name" maxlength="80" required')}
         ${fieldHTML("a-new-phone", u.aPhone, 'type="tel" inputmode="tel" autocomplete="username" dir="ltr" required')}
+        <p class="kept-note">${esc(u.kept)} <a href="${FL.L() === "en" ? "en/" : ""}privacy/" target="_blank" rel="noopener">${esc(u.keptGo)}</a></p>
+        <label class="hp" aria-hidden="true">website<input name="website" tabindex="-1" autocomplete="off"></label>
         ${fieldHTML("a-new-pass", u.aPass, 'type="password" autocomplete="new-password" minlength="8" maxlength="72" required', u.aPassHint)}
         <p class="a-msg" id="a-new-msg" role="alert"></p>
         <button class="btn btn-dark wide" type="submit">${esc(u.aCreate)}</button>
@@ -294,10 +305,10 @@
     [phone, pass].forEach(el => flag(el, false));
     if (!phone.value.trim() || !pass.value) { const el = phone.value.trim() ? pass : phone; flag(el, true); say("a-in-msg", u.aFillIn, true); return el.focus(); }
     if (!FL.phoneOk(phone.value)) { flag(phone, true); say("a-in-msg", u.phone, true); return phone.focus(); }
-    say("a-in-msg", ""); busy(form, true);
+    say("a-in-msg", ""); busy(form, true); holdTyped(true);
     let r;
-    try { r = await call("/login", { phone: FL.normPhone(phone.value), password: pass.value }); } catch { r = { status: 0 }; }
-    busy(form, false);
+    try { r = await call("/login", { phone: FL.normPhone(phone.value), password: pass.value, visitor: visitorKey() }); } catch { r = { status: 0 }; }
+    busy(form, false); holdTyped(false);
     if (r.status === 200 && r.json && r.json.token) return welcome(r.json);
     pass.value = "";
     say("a-in-msg", errText(r, u.aBad), true);
@@ -309,10 +320,10 @@
     [name, phone, pass].forEach(el => flag(el, false));
     const bad = name.value.trim().length < 2 ? [name, u.aFillName] : !FL.phoneOk(phone.value) ? [phone, u.phone] : pass.value.length < 8 ? [pass, u.aShort] : null;
     if (bad) { flag(bad[0], true); say("a-new-msg", bad[1], true); return bad[0].focus(); }
-    say("a-new-msg", ""); busy(form, true);
+    say("a-new-msg", ""); busy(form, true); holdTyped(true);
     let r;
-    try { r = await call("/register", { name: name.value.trim(), phone: FL.normPhone(phone.value), password: pass.value }); } catch { r = { status: 0 }; }
-    busy(form, false);
+    try { r = await call("/register", { name: name.value.trim(), phone: FL.normPhone(phone.value), password: pass.value, visitor: visitorKey() }); } catch { r = { status: 0 }; }
+    busy(form, false); holdTyped(false);
     if (r.status === 201 && r.json && r.json.token) return welcome(r.json);
     const j = r.json || {}, fields = Array.isArray(j.fields) ? j.fields : [];
     const msg = j.error === "phone_taken" ? u.aTaken : fields.includes("phone") ? u.phone : fields.includes("password") ? u.aShort : fields.includes("name") ? u.aFillName : u.aNet;

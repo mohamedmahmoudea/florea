@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Services\CustomerTokens;
 use App\Services\Family\FamilyOffers;
 use App\Services\OrderPlacer;
+use App\Support\Unfinished;
 use Illuminate\Http\JsonResponse;
 
 class OrderController extends Controller
@@ -24,6 +25,7 @@ class OrderController extends Controller
         $created = $order->wasRecentlyCreated;
         if ($created) {
             rescue(fn () => $family->issue($order->id, 'placed'));
+            Unfinished::forget($request); // whatever number this browser had typed first
         }
         $order = Order::withMoney()->findOrFail($order->id);
 

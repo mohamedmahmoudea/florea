@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\DataController;
 use App\Http\Controllers\Admin\FamilyController;
 use App\Http\Controllers\Admin\MailController;
 use App\Http\Controllers\Admin\MoreController;
+use App\Http\Controllers\Admin\NoticeController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\OrderItemController;
 use App\Http\Controllers\Admin\OrderPhotoController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\TodayController;
+use App\Http\Controllers\Admin\UnfinishedController;
 use App\Http\Middleware\NoIndex;
 use App\Http\Middleware\RefreshFamily;
 use Illuminate\Support\Facades\Route;
@@ -98,6 +100,7 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
         Route::get('reports/orders', [ReportController::class, 'orders'])->name('reports.orders');
         Route::get('reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
         Route::get('reports/products', [ReportController::class, 'products'])->name('reports.products');
+        Route::get('reports/unfinished', [UnfinishedController::class, 'report'])->name('reports.unfinished');
         Route::get('reports/profit', [ReportController::class, 'profit'])->name('reports.profit');
         Route::get('orders/{order}/invoice', [ReportController::class, 'invoice'])->whereNumber('order')->name('orders.invoice');
         Route::get('orders/{order}/invoice/print', [OrderController::class, 'printInvoice'])->whereNumber('order')->name('orders.invoice.print');
@@ -115,6 +118,17 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
     Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::get('customers/{phone}', [CustomerController::class, 'show'])->where('phone', '[0-9]{11}')->name('customers.show');
     Route::post('customers/{phone}/password', [CustomerController::class, 'resetPassword'])->where('phone', '[0-9]{11}')->name('customers.password');
+
+    // «ما كمّلوش» (App\Support\Unfinished)
+    Route::get('unfinished', [UnfinishedController::class, 'index'])->name('unfinished.index');
+    Route::put('unfinished/{form}', [UnfinishedController::class, 'contacted'])->whereNumber('form')->name('unfinished.contacted');
+    Route::delete('unfinished/{form}', [UnfinishedController::class, 'destroy'])->whereNumber('form')->name('unfinished.destroy');
+
+    // the bell in the top bar (App\Support\Notices); its count comes with the badge
+    Route::get('notices', [NoticeController::class, 'index'])->name('notices.index');
+    Route::post('notices/read', [NoticeController::class, 'read'])->name('notices.read');
+    Route::post('notices/{notice}', [NoticeController::class, 'open'])->whereNumber('notice')->name('notices.open');
+
     Route::get('badge', BadgeController::class)->name('badge');
     Route::get('/', TodayController::class)->name('home');
 });

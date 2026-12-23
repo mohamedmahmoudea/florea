@@ -214,14 +214,17 @@
 
   /* ---------- poll (stops while the tab is hidden) ---------- */
   FA.poll = function (url, ms, cb) {
-    var timer = null, stopped = false;
+    var timer = null, stopped = false, busy = false; /* busy: one request at a time, whatever the tab does meanwhile */
     function tick() {
-      if (stopped) return;
-      if (document.hidden) { timer = null; return; }
+      if (stopped || busy) return;
+      timer = null;
+      if (document.hidden) return;
+      busy = true;
       FA.request(url, { method: "GET" }).then(function (r) {
         if (r.status === 401 || r.status === 419) { location.href = loginUrl(r.data); return; }
         if (r.ok) cb(r.data);
       }).catch(function () { /* next tick retries */ }).then(function () {
+        busy = false;
         if (!stopped && !document.hidden) timer = setTimeout(tick, ms);
       });
     }
@@ -338,6 +341,72 @@
     addRow();
   };
 
+  /* ---------- the bell (partials/bell): its count comes with the badges, its list when it is opened ---------- */
+  function bellCount(n) {
+    document.querySelectorAll("[data-bell-open]").forEach(function (b) { b.setAttribute("aria-label", n ? "الإشعارات: " + arNum(n) + " جديد" : "الإشعارات"); });
+  }
+
+  function bellBadges(n) {
+    document.querySelectorAll('[data-badge="notices"]').forEach(function (el) { el.hidden = !n; el.textContent = n > 99 ? "99+" : n; });
+    bellCount(n);
+  }
+
+  function bellLine(n, base) {
+    // a form, so opening one marks it read on the way without waiting for a script
+    var f = document.createElement("form"), b = document.createElement("button"), t = document.createElement("input");
+    f.method = "post";
+    f.action = base + "/" + n.id;
+    t.type = "hidden"; t.name = "_token"; t.value = csrf();
+    b.type = "submit";
+    b.className = "bell__line" + (n.read ? "" : " is-new");
+    [["strong", n.title], ["span", n.text], ["small", n.ago + (n.read ? "" : " · جديد")]].forEach(function (p) {
+      var el = document.createElement(p[0]);
+      el.textContent = p[1];
+      el.dir = "auto";
+      b.appendChild(el);
+    });
+    f.appendChild(t);
+    f.appendChild(b);
+    return f;
+  }
+
+  function bell(box) {
+    var open = box.querySelector("[data-bell-open]"), pop = box.querySelector(".bell__pop"), list = box.querySelector("[data-bell-list]"), all = box.querySelector("[data-bell-read]"), url = box.dataset.url;
+
+    function say(text) {
+      var p = document.createElement("p");
+      p.className = "muted bell__empty";
+      p.textContent = text;
+      list.replaceChildren(p);
+    }
+    function show(r) {
+      if (r.status === 401 || r.status === 419) { location.href = loginUrl(r.data); return; }
+      if (!r.ok || !r.data) throw new Error("notices");
+      bellBadges(r.data.count);
+      all.hidden = !r.data.count;
+      if (!r.data.items.length) { say("مفيش إشعارات لسه."); return; }
+      list.replaceChildren.apply(list, r.data.items.map(function (n) { return bellLine(n, url); }));
+    }
+    function failed() { say("ماقدرناش نجيب الإشعارات. اقفلها وافتحها تاني."); }
+    function toggle(on) {
+      pop.hidden = !on;
+      open.setAttribute("aria-expanded", on ? "true" : "false");
+      if (!on) return;
+      if (!list.firstChild) say("ثواني…");
+      FA.request(url, { method: "GET" }).then(show).catch(failed);
+    }
+
+    open.addEventListener("click", function () { toggle(pop.hidden); });
+    all.addEventListener("click", function () {
+      all.disabled = true;
+      FA.request(url + "/read").then(show).catch(failed).then(function () { all.disabled = false; open.focus(); });
+    });
+    document.addEventListener("click", function (e) { if (!pop.hidden && !box.contains(e.target)) toggle(false); });
+    // the keyboard has gone past the last line: the list does not stay open over the page
+    box.addEventListener("focusout", function (e) { if (!pop.hidden && e.relatedTarget && !box.contains(e.relatedTarget)) toggle(false); });
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pop.hidden) { toggle(false); open.focus(); } });
+  }
+
   /* ---------- boot ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("form[data-ajax]").forEach(FA.ajaxForm);
@@ -348,16 +417,18 @@
     }, true);
     var more = document.querySelector("[data-needs-more]"); // «محتاج منك» on a phone: the rest of the list
     if (more) more.addEventListener("click", function () { document.querySelector("[data-needs]").classList.add("is-open"); more.remove(); });
+    document.querySelectorAll("[data-bell]").forEach(bell);
     FA.restoreDraft();
     said();
     var badge = document.querySelectorAll("[data-badge]");
     if (badge.length && document.body.dataset.badgeUrl) {
       FA.poll(document.body.dataset.badgeUrl, 60000, function (d) {
         badge.forEach(function (el) {
-          var n = (d && d[el.dataset.badge]) || 0; // "urgent" on «النهارده», "new" on «الطلبات»
+          var n = (d && d[el.dataset.badge]) || 0; // "urgent" on «النهارده», "new" on «الطلبات», "unfinished" on «ما كمّلوش», "notices" on the bell
           el.hidden = !n;
-          el.textContent = n;
+          el.textContent = n > 99 ? "99+" : n;
         });
+        bellCount((d && d.notices) || 0);
       });
     }
   });

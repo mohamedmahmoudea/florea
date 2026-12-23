@@ -9,6 +9,7 @@ use App\Models\User;
 /**
  * Every email the shop sends: what it is, who gets it and whether it goes out. The switches and the two addresses are typed in
  * «المزيد ← الميلات» and kept in `settings.mail` ({on: {key: bool}, alerts_to, reply_to}); a key never touched follows its default.
+ * The owner's own (`admin`) are always in the bell (App\Support\Notices); the switch only says whether an email comes too.
  */
 final class ShopMails
 {
@@ -20,6 +21,8 @@ final class ShopMails
         'order_delivered' => ['label' => 'طلبك اتسلّم', 'when' => 'بيروح للعميل لما الطلب يبقى «اتسلّم»: شكر صغير.', 'default' => false, 'status' => OrderStatus::Delivered],
         'order_cancelled' => ['label' => 'طلبك اتلغى', 'when' => 'بيروح للعميل لما الطلب يبقى «اتلغى».', 'default' => true, 'status' => OrderStatus::Cancelled],
         'admin_new_order' => ['label' => 'طلب جديد', 'when' => 'بيروح ليك إنت أول ما ييجي طلب من الموقع، وفيه بيانات العميل وزرار يفتح الطلب.', 'default' => true, 'admin' => true],
+        'admin_unfinished' => ['label' => 'حد ما كمّلش', 'when' => 'لما حد يكتب رقمه أو إيميله في الطلب أو الحساب الجديد ويقف نص ساعة. اللي وقفوا مع بعض في ميل واحد.', 'default' => false, 'admin' => true],
+        'admin_cancelled' => ['label' => 'طلب اتلغى', 'when' => 'لما طلب يبقى «اتلغى»، وفيه بيانات العميل واللي كان طالبه.', 'default' => false, 'admin' => true],
     ];
 
     public static function has(string $key): bool
@@ -35,6 +38,12 @@ final class ShopMails
     public static function isOn(string $key): bool
     {
         return (bool) (self::saved()['on'][$key] ?? self::MAILS[$key]['default']);
+    }
+
+    /** What it looks like, with an order or a visitor that never were: for «معاينة» and «ابعت تجربة». */
+    public static function sample(string $key): OrderMail|UnfinishedMail
+    {
+        return $key === 'admin_unfinished' ? UnfinishedMail::sample() : OrderMail::sample($key);
     }
 
     public static function forStatus(OrderStatus $status): ?string

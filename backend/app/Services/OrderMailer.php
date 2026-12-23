@@ -5,9 +5,13 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Mail\OrderMail;
 use App\Mail\ShopMails;
+use App\Mail\UnfinishedMail;
 use App\Models\MailLog;
 use App\Models\Order;
+use App\Models\UnfinishedForm;
 use App\Support\Email;
+use Illuminate\Mail\Mailable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -32,6 +36,22 @@ class OrderMailer
     {
         if ($key = ShopMails::forStatus($to)) {
             $this->later($order->id, $key);
+        }
+        if ($to === OrderStatus::Cancelled) {
+            $this->later($order->id, 'admin_cancelled');
+        }
+    }
+
+    /**
+     * To the owner: who typed their details and stopped, all of them in one email. Called behind a response already
+     * (App\Support\Unfinished::sweep).
+     *
+     * @param  Collection<int, UnfinishedForm>  $forms
+     */
+    public function unfinished(Collection $forms): void
+    {
+        if (ShopMails::isOn('admin_unfinished') && ($to = ShopMails::alertsTo())) {
+            $this->send(new UnfinishedMail($forms), 'admin_unfinished', $to, null);
         }
     }
 
@@ -63,11 +83,11 @@ class OrderMailer
     /** «ابعت تجربة»: the sample order, now, whatever the switch says. @return ?string why it failed */
     public function test(string $key, string $to): ?string
     {
-        return $this->send(OrderMail::sample($key), $key, $to, null);
+        return $this->send(ShopMails::sample($key), $key, $to, null, true);
     }
 
     /** @return ?string the short reason of a failure */
-    private function send(OrderMail $mail, string $key, string $to, ?int $orderId): ?string
+    private function send(Mailable $mail, string $key, string $to, ?int $orderId, bool $test = false): ?string
     {
         $error = null;
         try {
@@ -75,9 +95,9 @@ class OrderMailer
         } catch (Throwable $e) {
             $error = self::reason($e);
         }
-        rescue(function () use ($key, $to, $orderId, $error) {
+        rescue(function () use ($key, $to, $orderId, $test, $error) {
             MailLog::create([
-                'key' => $key, 'order_id' => $orderId, 'recipient' => Email::mask($to), 'test' => $orderId === null, 'error' => $error,
+                'key' => $key, 'order_id' => $orderId, 'recipient' => Email::mask($to), 'test' => $test, 'error' => $error,
                 'status' => $error !== null ? 'failed' : (ShopMails::isReal() ? 'sent' : 'logged'),
             ]);
             (new MailLog)->pruneAll();

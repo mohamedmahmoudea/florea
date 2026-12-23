@@ -37,6 +37,24 @@ class Fmt
         return self::digits((string) $d->day).' '.self::MONTHS[$d->month - 1].' '.self::digits((string) $d->year);
     }
 
+    /** How long ago, the way people say it: «من ساعتين», «من ٣ أيام». */
+    public static function ago(CarbonInterface $d): string
+    {
+        $minutes = max(0, intdiv(now()->getTimestamp() - $d->getTimestamp(), 60));
+        $say = fn (int $n, string $one, string $two, string $few, string $many) => 'من '.match (true) {
+            $n === 1 => $one,
+            $n === 2 => $two,
+            default => self::num($n).' '.($n <= 10 ? $few : $many),
+        };
+
+        return match (true) {
+            $minutes < 1 => 'دلوقتي',
+            $minutes < 60 => $say($minutes, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'),
+            $minutes < 1440 => $say(intdiv($minutes, 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة'),
+            default => $say(intdiv($minutes, 1440), 'يوم', 'يومين', 'أيام', 'يوم'),
+        };
+    }
+
     public static function date(CarbonInterface $d): string
     {
         return self::DAYS[$d->dayOfWeek].' '.self::digits((string) $d->day).' '.self::MONTHS[$d->month - 1];

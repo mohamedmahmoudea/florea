@@ -21,7 +21,7 @@
 <form method="post" action="{{ url('/admin/mails') }}" data-ajax class="card">
   @csrf @method('PUT')
   <div class="row row--2">
-    <div class="field"><label for="alerts_to">إيميل التنبيهات</label><input type="email" id="alerts_to" name="alerts_to" value="{{ old('alerts_to', $saved['alerts_to'] ?? '') }}" dir="ltr" inputmode="email" maxlength="190" autocomplete="off" placeholder="{{ $owner }}"><p class="hint">الطلبات الجديدة بتوصلك عليه. فاضي = إيميل أول حساب في اللوحة.</p>@error('alerts_to')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
+    <div class="field"><label for="alerts_to">إيميل التنبيهات</label><input type="email" id="alerts_to" name="alerts_to" value="{{ old('alerts_to', $saved['alerts_to'] ?? '') }}" dir="ltr" inputmode="email" maxlength="190" autocomplete="off" placeholder="{{ $owner }}"><p class="hint">تنبيهاتك إنت بتوصل عليه. فاضي = إيميل أول حساب في اللوحة.</p>@error('alerts_to')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
     <div class="field"><label for="reply_to">الرد بيروح على (اختياري)</label><input type="email" id="reply_to" name="reply_to" value="{{ old('reply_to', $saved['reply_to'] ?? '') }}" dir="ltr" inputmode="email" maxlength="190" autocomplete="off"><p class="hint">لو عميل رد على ميل. فاضي = الميل بيقوله يكلمك واتساب.</p>@error('reply_to')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   </div>
   <button type="submit" class="btn btn--primary btn--sm">احفظ العناوين</button>
@@ -30,10 +30,11 @@
 @foreach ($groups as $title => $mails)
 <section class="section mail-group" aria-label="{{ $title }}">
   <h2>{{ $title }}</h2>
+  @if ($mails->first()['admin'] ?? false)<p class="hint">كله بيظهر في الجرس فوق. اختار إيه يوصلك بميل كمان على «إيميل التنبيهات».</p>@endif
   <div class="mail-list">
   @foreach ($mails as $key => $m)
     <article class="card card--plain mail" data-mail="{{ $key }}">
-      <label class="switch"><input type="checkbox" role="switch" data-mail-switch data-url="{{ url('/admin/mails/'.$key) }}" @checked(ShopMails::isOn($key))><i aria-hidden="true"></i><strong>{{ $m['label'] }}</strong></label>
+      <label class="switch"><input type="checkbox" role="switch" data-mail-switch data-url="{{ url('/admin/mails/'.$key) }}" @checked(ShopMails::isOn($key))><i aria-hidden="true"></i><strong>{{ $m['label'] }}</strong>@if (ShopMails::forAdmin($key))<small class="mail__to" data-on="ميل وجرس" data-off="جرس بس"></small>@endif</label>
       <p>{{ $m['when'] }}</p>
       <div class="mail__acts">
         <button type="button" class="btn btn--sm" data-mail-preview="{{ url('/admin/mails/'.$key.'/preview') }}" data-title="{{ $m['label'] }}">معاينة</button>
@@ -66,7 +67,7 @@
 
 <dialog class="dlg dlg--mail" id="mail-preview" aria-labelledby="mp-title">
   <div class="between"><h2 id="mp-title"></h2><button type="button" class="btn btn--sm" data-close>اقفل</button></div>
-  <p class="hint">ده طلب تجريبي بالشكل الحقيقي اللي بيوصل.</p>
+  <p class="hint">ده مثال تجريبي بالشكل الحقيقي اللي بيوصل.</p>
   <iframe sandbox title="معاينة الميل" data-frame></iframe>
 </dialog>
 @endsection

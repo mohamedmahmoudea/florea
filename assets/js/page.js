@@ -1,4 +1,4 @@
-/* Floréa text pages (/faq/, /about/, /how-to-order/ and their English twins): the text is in the HTML, this adds the bag, search and favourites */
+/* Floréa text pages (/faq/, /about/, /how-to-order/, /privacy/ and their English twins): the text is in the HTML, this adds the bag, search and favourites */
 (() => {
   const FL = window.FL, { $, applyI18n, renderCart, renderPromo, renderGov, initCommon } = FL;
   const draw = () => { applyI18n(); renderPromo(); renderGov(); renderCart(); };

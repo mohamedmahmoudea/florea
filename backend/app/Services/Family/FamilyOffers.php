@@ -109,7 +109,7 @@ class FamilyOffers
         if ($order->status === OrderStatus::Cancelled || ($event === 'delivered' && ! $confirmed)) {
             return;
         }
-        $spent = (int) $order->items_total - (int) $order->discount - (int) $order->family_discount;
+        $spent = (int) $order->items_total - (int) $order->discount - $order->offCode();
         $me = FamilyShops::me();
         $now = CarbonImmutable::now();
         foreach ($s['offers']['items'] as $o) {

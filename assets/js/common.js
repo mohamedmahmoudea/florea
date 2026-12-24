@@ -34,6 +34,26 @@
     if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
   };
 
+  /* ---------- «كود الخصم الشهري» (docs/MONTHLY-CODE.md) ----------
+     monthly.js and its styles are asked for only while the dashboard has it on (catalog settings.monthly: the live API alone sends it), after the
+     page has loaded. An older cached order.js or account.js does not know the code, and then the page goes on without it. FL.monthlyTurn: offers wait (offer.js) */
+  const startMonthly = () => {
+    const m = FL.catalog.settings.monthly;
+    if (!m || !FL.ordersKnowMonthly || !FL.accountKnowsMonthly) return;
+    FL.monthlyTurn = !!(m.popup && m.popup.on && m.open);
+    const load = () => {
+      const css = document.createElement("link"), js = document.createElement("script");
+      css.rel = "stylesheet"; css.href = "assets/css/monthly.css" + VER;
+      js.src = "assets/js/monthly.js" + VER;
+      js.onload = () => { if (FL.monthly) FL.monthly.start(); else FL.monthlyTurn = false; };
+      css.onload = () => document.head.append(js);
+      css.onerror = js.onerror = () => { FL.monthlyTurn = false; }; /* the store is whole without it */
+      document.head.append(css);
+    };
+    const go = () => (window.requestIdleCallback || setTimeout)(load, window.requestIdleCallback ? { timeout: 1500 } : 1);
+    if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
+  };
+
   /* ---------- visits and sales (docs/HOSTING.md) ----------
      measure.js is asked for only when the dashboard has a Meta or a Google number (catalog settings.tracking), after the page has
      loaded, and never on track.html, whose address carries an order's code. What happens before it arrives waits in FL.told */
@@ -50,7 +70,7 @@
   let checkingOut = false;
   const tellCheckout = () => { if (checkingOut || !state.cart.length) return; checkingOut = true; tell("checkout", state.cart.map(l => ({ id: l.id, qty: l.qty }))); };
   /* order.js: the server has registered it. Called before the bag is emptied and before the page may leave for WhatsApp */
-  const tellOrder = (code, json) => { checkingOut = false; tell("bought", code, state.cart.map(l => ({ id: l.id, qty: l.qty })), (json.items_total || 0) - (json.family_discount || 0)); };
+  const tellOrder = (code, json) => { checkingOut = false; tell("bought", code, state.cart.map(l => ({ id: l.id, qty: l.qty })), (json.items_total || 0) - (json.family_discount || 0) - (json.monthly_discount || 0)); };
 
   /* ---------- i18n ---------- */
   const BRAND = window.FLOREA.brand;
@@ -417,6 +437,7 @@
       $("#c-dep").innerHTML = total || !hasCustom ? money(FL.deposit(total, pct)) : "—";
     }
     if (FL.family) FL.family.cart(); /* a sister shop's code: its line and the total after it */
+    if (FL.monthly) FL.monthly.cart(); /* the month's discount: the same, and never with the other */
     $$("[data-inc]").forEach(b => b.onclick = () => { state.cart[b.dataset.inc].qty++; save(); renderCart(); });
     $$("[data-dec]").forEach(b => b.onclick = () => { const l = state.cart[b.dataset.dec]; if (--l.qty < 1) state.cart.splice(b.dataset.dec, 1); save(); renderCart(); });
     $$("[data-rm]").forEach(b => b.onclick = () => { state.cart.splice(b.dataset.rm, 1); save(); renderCart(); });
@@ -428,7 +449,7 @@
     return d && !isNaN(d) ? d.toLocaleDateString(L() === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long" }) : v;
   };
   /* opts: {code} for a registered order, {unregistered:true} when the order could not be registered and is sent anyway.
-     family: {lines, total, deposit} of an order registered with a sister shop's code, from the server's answer */
+     family: {lines, total, deposit} of an order registered with a sister shop's code or the month's discount, from the server's answer */
   function orderText(opts = {}) {
     const ar = L() === "ar", total = itemsTotal(), hasCustom = state.cart.some(isCustom), pct = FL.catalog.settings.depositPercent;
     const out = [];
@@ -491,6 +512,7 @@
       pass.closest(".field").classList.add("invalid"); pass.setAttribute("aria-invalid", "true"); toast(u().aShort); pass.focus(); return false;
     }
     if (FL.family && !FL.family.ready()) return false; /* the total is being worked out with the code */
+    if (FL.monthly && !FL.monthly.ready()) return false; /* two codes in the bag: she is asked which */
     return !FL.mapOk || FL.mapOk();
   }
   /* modal handling: page behind the drawer is inert, focus moves in, Tab wraps, focus returns on close */
@@ -500,7 +522,7 @@
     c.classList.add("open"); c.setAttribute("aria-hidden", "false"); document.body.classList.add("cart-open"); document.body.style.overflow = "hidden";
     $("#cart-btn").setAttribute("aria-expanded", "true");
     $$(BEHIND).forEach(e => e.inert = true);
-    setTimeout(() => $(".cart-head [data-close-cart]").focus({ preventScroll: true }), 30);
+    setTimeout(() => { $(".cart-head [data-close-cart]").focus({ preventScroll: true }); if (FL.monthly) FL.monthly.opened(); }, 30);
   };
   const closeCart = () => {
     const c = $("#cart"); if (!c.classList.contains("open")) return;
@@ -582,6 +604,7 @@
     $("#copy-order").onclick = () => { if (validCart()) FL.submitOrder("ig"); };
     $$("#cart-form input, #cart-form select").forEach(i => i.addEventListener("input", () => { i.closest(".field")?.classList.remove("invalid"); i.removeAttribute("aria-invalid"); }));
     startFamily();
+    startMonthly();
     startMeasure();
     const hdr = $("#header");
     /* the WhatsApp bubble waits until the first screen (which has its own CTA) is scrolled away */

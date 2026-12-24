@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
+use App\Support\MonthlyCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -66,7 +67,19 @@ class Order extends Model
 
     public function total(): int
     {
-        return (int) ($this->items_total ?? 0) + (int) $this->shipping_fee - (int) $this->discount - (int) $this->family_discount;
+        return (int) ($this->items_total ?? 0) + (int) $this->shipping_fee - $this->offCode() - (int) $this->discount;
+    }
+
+    /** What a code took off: a sister shop's (docs/FAMILY.md) or the month's (docs/MONTHLY-CODE.md). An order has one of them at most. */
+    public function offCode(): int
+    {
+        return (int) $this->family_discount + (int) $this->monthly_discount;
+    }
+
+    /** «خصم شهر ديسمبر (DECEMBER)»: why the month's discount is there, wherever the order shows its money. */
+    public function monthlyLabel(): string
+    {
+        return 'خصم شهر '.MonthlyCode::name((string) $this->monthly_month).' ('.$this->monthly_code.')';
     }
 
     /** The same rule as OrderFilters::sales(), for an order already in hand. */

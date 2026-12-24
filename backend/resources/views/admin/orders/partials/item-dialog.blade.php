@@ -4,7 +4,7 @@
     $today = \App\Support\Today::date();
     $boot = [
         'url' => url('/admin/orders/'.$order->id.'/items'),
-        'money' => ['items' => (int) $order->items_total, 'other' => $order->shipping_fee - $order->discount - $order->family_discount, 'paid' => (int) $order->paid],
+        'money' => ['items' => (int) $order->items_total, 'other' => $order->shipping_fee - $order->discount - $order->offCode(), 'paid' => (int) $order->paid],
         'due' => $order->due_date->toDateString(),
         'dueText' => Fmt::date($order->due_date),
         'items' => $order->items->map(fn ($i) => [

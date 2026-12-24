@@ -609,9 +609,11 @@
     }
     box.hidden = false;
     const typing = $("input", box), was = typing ? typing.value : "", focused = typing && document.activeElement === typing;
+    const other = !!FL.monthly && FL.monthly.on(); /* the month's discount is in this place, until she is asked which of the two stays (monthly.js) */
     if (quote) {
       box.innerHTML = `<p class="fam-on"><span><b>${esc(tr(quote.title))}</b>${quote.gift ? `<small>${esc(t().gift(tr(quote.gift)))}</small>` : ""}</span><button type="button" class="rm">${esc(t().off)}</button></p>${note ? `<small class="fam-msg" role="alert">${esc(t()[note])}</small>` : ""}`;
       $("button", box).onclick = () => { keep(""); note = ""; FL.renderCart(); };
+      if (other) return;
       const row = (a, b, cls = "") => make("div", "fam-row " + cls, `<span>${esc(a)}</span><b>${b}</b>`), custom = FL.state.cart.some(FL.isCustom);
       totals.prepend(row(t().items, money(quote.items_total)), ...(quote.discount ? [row(t().line, `<bdi>− ${moneyText(quote.discount)}</bdi>`, "fam-off")] : []));
       $("#c-total").innerHTML = money(quote.total) + (custom ? ` <small>+ ${FL.u().pricePending}</small>` : "");
@@ -619,7 +621,7 @@
       return;
     }
     box.innerHTML = `<details${open || token ? " open" : ""}><summary>${esc(t().codeQ)}</summary><div class="fam-in"><input type="text" dir="ltr" autocomplete="off" spellcheck="false" maxlength="400" aria-label="${esc(t().codeL)}"><button class="btn btn-outline" type="button"${busy ? " disabled" : ""}>${esc(busy ? "…" : t().apply)}</button></div>
-      <small class="fam-msg" role="status">${esc(busy ? t().wait : note ? t()[note] : "")}</small>${token && !busy ? `<button type="button" class="rm">${esc(t().off)}</button>` : ""}</details>`;
+      <small class="fam-msg" role="status">${esc(busy ? t().wait : note ? t()[note] || note : "")}</small>${token && !busy ? `<button type="button" class="rm">${esc(t().off)}</button>` : ""}</details>`;
     const input = $("input", box);
     input.value = was || token;
     if (focused) input.focus({ preventScroll: true });
@@ -628,6 +630,8 @@
       const v = input.value.trim().replace(/^.*#family=/, "");
       open = true;
       if (!v) return input.focus();
+      const month = FL.monthly && FL.monthly.typed(v); /* the month's name, typed here: "" when it is on now, or what to say */
+      if (typeof month === "string") { keep(""); asked = JSON.stringify(["", lines()]); note = month; open = !!month; input.value = ""; FL.renderCart(); return; }
       if (v.length > 400 || !FL.FAMILY_CODE.test(v)) { keep(""); asked = JSON.stringify(["", lines()]); note = "bad"; FL.renderCart(); return; }
       keep(v); FL.renderCart();
     };
@@ -638,7 +642,8 @@
   }
 
   /* ---------- what order.js asks ---------- */
-  const benefit = () => token && quote ? Object.assign({ token }, quote) : null;
+  const holds = () => !!(token && quote), drop = () => { keep(""); note = ""; open = false; };
+  const benefit = () => holds() && !(FL.monthly && FL.monthly.on()) ? Object.assign({ token }, quote) : null;
   const ready = () => { if (busy) toast(t().wait); return !busy; };
   const say = n => { note = n; open = true; FL.renderCart(); const b = $("#fam-code"); if (b) b.scrollIntoView({ block: "center" }); toast(t()[n]); };
   /* the order was not saved: say why. r: the server's answer, or null when there was none */
@@ -686,5 +691,5 @@
     }
   }
 
-  FL.family = { start, cart, benefit, ready, refused, told, used, codes, lookFor, thumbHTML, player, tagAt, alike, picsOf, fitIn, zoomTo };
+  FL.family = { start, cart, holds, drop, benefit, ready, refused, told, used, codes, lookFor, thumbHTML, player, tagAt, alike, picsOf, fitIn, zoomTo };
 })();

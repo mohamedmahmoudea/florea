@@ -34,11 +34,16 @@
   <div class="mail-list">
   @foreach ($mails as $key => $m)
     <article class="card card--plain mail" data-mail="{{ $key }}">
+      @if (ShopMails::monthly($key))
+      <p style="margin:0"><strong>{{ $m['label'] }}</strong> <span class="badge badge--{{ ShopMails::isOn($key) ? 'success' : 'muted' }}">{{ ShopMails::isOn($key) ? 'شغّال' : 'مقفول' }}</span></p>
+      @else
       <label class="switch"><input type="checkbox" role="switch" data-mail-switch data-url="{{ url('/admin/mails/'.$key) }}" @checked(ShopMails::isOn($key))><i aria-hidden="true"></i><strong>{{ $m['label'] }}</strong>@if (ShopMails::forAdmin($key))<small class="mail__to" data-on="ميل وجرس" data-off="جرس بس"></small>@endif</label>
+      @endif
       <p>{{ $m['when'] }}</p>
       <div class="mail__acts">
         <button type="button" class="btn btn--sm" data-mail-preview="{{ url('/admin/mails/'.$key.'/preview') }}" data-title="{{ $m['label'] }}">معاينة</button>
         <button type="button" class="btn btn--sm" data-mail-test="{{ url('/admin/mails/'.$key.'/test') }}">ابعت تجربة</button>
+        @if (ShopMails::monthly($key))<a class="btn btn--sm" href="{{ url('/admin/monthly#mail') }}">تشغيله وميعاده</a>@endif
       </div>
     </article>
   @endforeach

@@ -43,6 +43,8 @@ final class Datasets
         'customers' => ['group' => 'customers', 'label' => 'العملاء', 'about' => 'اللي طلبوا في الفترة: كام مرة وبكام', 'unit' => ['عميل واحد', 'عميلين', 'عملاء', 'عميل']],
         'accounts' => ['group' => 'customers', 'label' => 'حسابات الموقع', 'about' => 'كل اللي عملوا حساب، واشتروا بكام في الفترة', 'unit' => ['حساب واحد', 'حسابين', 'حسابات', 'حساب']],
         'unfinished' => ['group' => 'customers', 'label' => 'ما كمّلوش', 'about' => 'اللي كتبوا رقمهم أو إيميلهم في الطلب أو الحساب الجديد وما كمّلوش', 'unit' => ['واحد', 'اتنين', 'أشخاص', 'شخص'], 'period' => false],
+        'monthly-used' => ['group' => 'customers', 'label' => 'مين استخدم كود الشهر', 'about' => 'كل طلب عليه خصم كود الشهر: العميل والمبلغ', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب']],
+        'monthly-mails' => ['group' => 'customers', 'label' => 'تذكير كود الشهر', 'about' => 'مين اتبعتله التذكير ومين لأ وليه، لكل شهر في الفترة', 'unit' => ['سطر واحد', 'سطرين', 'سطور', 'سطر']],
         'mails' => ['group' => 'other', 'label' => 'سجل الميلات', 'about' => 'الميلات اللي المتجر بعتها، وصلت ولا لأ', 'unit' => ['ميل واحد', 'ميلين', 'ميلات', 'ميل']],
     ];
 
@@ -74,6 +76,8 @@ final class Datasets
             'customers' => CustomersReport::make($period, []),
             'accounts' => CustomersReport::make($period, ['accounts' => '1']),
             'unfinished' => UnfinishedReport::make(UnfinishedForm::query()->visible()),
+            'monthly-used' => MonthlyUsedReport::make($period),
+            'monthly-mails' => MonthlyMailsReport::make($period),
             'mails' => MailsReport::make($period),
         };
     }
@@ -102,6 +106,8 @@ final class Datasets
             'customers' => $orders()->where('status', '!=', 'cancelled')->distinct()->count('phone'),
             'accounts' => Customer::query()->count(),
             'unfinished' => UnfinishedForm::query()->visible()->count(),
+            'monthly-used' => MonthlyUsedReport::query($period)->count(),
+            'monthly-mails' => MonthlyMailsReport::count($period),
             'mails' => tap(MailLog::query(), fn (Builder $q) => $period->apply($q, 'mail_logs.created_at'))->count(),
         };
     }

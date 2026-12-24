@@ -13,6 +13,7 @@
         'theme' => '<path d="M12 3a9 9 0 1 0 9 9c0-1.7-1.2-2.4-2.6-2.1-2 .5-4.4-1.8-3.9-3.9C15 4.600 13.700 3 12 3z"/><circle cx="8.500" cy="12" r="1"/><circle cx="12" cy="16.500" r="1"/><circle cx="15.500" cy="12.500" r="1"/>',
         'ambience' => '<path d="M5 19C5 11 9.500 6 19 5c.6 9-4 14-11 13.200M5 19c2-5 5-8 9-9.500"/>',
         'popup' => '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>',
+        'monthly' => '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3v4M15.500 3v4M9.500 17.500l5-5"/><circle cx="9.700" cy="13.200" r=".8"/><circle cx="14.300" cy="16.800" r=".8"/>',
         'family' => '<circle cx="7" cy="8" r="2.6"/><circle cx="17" cy="8" r="2.6"/><circle cx="12" cy="16" r="2.6"/><path d="M9.600 8h4.800M8.300 10.300l2.400 3.500M15.700 10.300l-2.400 3.500"/>',
         'backup' => '<path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/>',
         'logout' => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
@@ -30,6 +31,7 @@
   <a href="{{ url('/admin/theme') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['theme'] !!}</svg></span><span><strong>شكل الموقع</strong><small>المزاج والموسم والفاتح أو الداكن</small></span></a>
   <a href="{{ url('/admin/ambience') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['ambience'] !!}</svg></span><span><strong>أجواء الموسم</strong><small>تلج وورق شجر وبتلات وأنوار في بانر الصفحة الرئيسية، حسب الفصل والمناسبة</small></span></a>
   <a href="{{ url('/admin/popup') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['popup'] !!}</svg></span><span><strong>نافذة العروض</strong><small>النافذة اللي بتظهر لأول زيارة: شغّلها أو اقفلها أو غيّر كلامها</small></span></a>
+  <a href="{{ url('/admin/monthly') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['monthly'] !!}</svg></span><span><strong>كود الخصم الشهري</strong><small>خصم كل شهر لصاحب الحساب: القيمة والنافذة والتذكير، ومين استخدمه</small></span></a>
   <a href="{{ url('/admin/family') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['family'] !!}</svg></span><span><strong>عائلة المتاجر</strong><small>رفيق وسُمو وفلوريا مع بعض: الشريط والحملة والهدايا الكاملة والأكواد</small></span></a>
   <a href="{{ url('/admin/catalog-backup') }}"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">{!! $icons['backup'] !!}</svg></span><span><strong>حدّث النسخة الاحتياطية</strong><small>نزّل catalog.json بآخر تعديلاتك. حط الملف مكان <bdi class="code">data/catalog.json</bdi> في الريبو واعمله commit.</small></span></a>
   <form method="post" action="{{ url('/admin/logout') }}">@csrf

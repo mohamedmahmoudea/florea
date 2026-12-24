@@ -3,9 +3,10 @@
    registers the order with the dashboard API, then points that window at WhatsApp. If registration fails or is slow the
    message goes out anyway, marked «اتبعت من غير تسجيل». The customer never sees a technical error and an order is never lost.
    The one exception is an order with a sister shop's code (family.js): only the server can give its price, so without its answer
-   nothing is sent, and the bag says to try again or to take the code off. */
+   nothing is sent, and the bag says to try again or to take the code off. The same goes for the month's discount (monthly.js). */
 (() => {
   const FL = window.FL;
+  FL.ordersKnowMonthly = true; /* common.js starts the monthly code only when this file can send it */
 
   /* deposit = pct of the items total, rounded UP to the nearest 5, never above the total (same as the dashboard's Money::deposit) */
   FL.deposit = (itemsTotal, pct) => itemsTotal > 0 && pct > 0 ? Math.min(itemsTotal, Math.ceil(itemsTotal * pct / 500) * 5) : 0;
@@ -51,8 +52,8 @@
     if (val("c-notes").trim()) customer.notes = val("c-notes").trim();
     const body = { customer, items };
     /* the code is not part of the bag's signature: whatever happens to it, one bag makes one order */
-    const f = FL.family && FL.family.benefit();
-    return Object.assign({ client_ref: refFor(JSON.stringify(body)), visitor: FL.visitor() }, body, f ? { family: { token: f.token, items_total: f.items_total, discount: f.discount } } : {});
+    const f = FL.family && FL.family.benefit(), m = FL.monthly && FL.monthly.benefit();
+    return Object.assign({ client_ref: refFor(JSON.stringify(body)), visitor: FL.visitor() }, body, f ? { family: { token: f.token, items_total: f.items_total, discount: f.discount } } : {}, m && !f ? { monthly: m } : {});
   };
 
   const busy = on => {
@@ -76,7 +77,7 @@
     FL.holdTyped(true);
     try {
       let code = null, answer = null;
-      const benefit = FL.family ? FL.family.benefit() : null;
+      const benefit = FL.family ? FL.family.benefit() : null, monthly = !benefit && FL.monthly ? FL.monthly.benefit() : null;
       /* "save my details": a guest who typed a password gets an account first, so this order joins it. Any failure there
          only means the order goes as a guest's (account.js says why); the order itself is never held back */
       const made = FL.accountFromOrder ? await FL.accountFromOrder() : null;
@@ -93,7 +94,12 @@
         FL.family.refused(answer);
         return;
       }
-      const text = FL.orderText(code ? { code, family: FL.family && FL.family.told(answer.json, benefit) } : { unregistered: true });
+      if (monthly && !code) {
+        if (w) { try { w.close(); } catch { /* nothing to close */ } }
+        await FL.monthly.refused(answer);
+        return;
+      }
+      const text = FL.orderText(code ? { code, family: (FL.family && FL.family.told(answer.json, benefit)) || (FL.monthly && FL.monthly.told(answer.json)) || undefined } : { unregistered: true });
       if (wa) {
         const url = FL.waLink(text);
         if (w && !w.closed) w.location.href = url; else window.location.href = url;
@@ -124,6 +130,7 @@
     FL.state.cart = [];
     FL.state.doneFamily = json && json.family; /* codes for the sister shops, earned with this order */
     if (FL.family) FL.family.used();
+    if (FL.monthly) FL.monthly.used(json);
     FL.state.done = code;
     store("fl-ref", "");
     FL.dropTyped();

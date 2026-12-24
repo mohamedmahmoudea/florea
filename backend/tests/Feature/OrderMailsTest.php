@@ -280,7 +280,8 @@ class OrderMailsTest extends TestCase
         $this->get('/admin/mails/order_received/preview')->assertRedirect();
         $this->actingAs($this->admin);
         foreach (array_keys(ShopMails::MAILS) as $key) {
-            $res = $this->get("/admin/mails/{$key}/preview")->assertOk()->assertSee($key === 'admin_unfinished' ? '/admin/unfinished' : 'FL-0042');
+            $own = $key === 'admin_unfinished' ? '/admin/unfinished' : (ShopMails::monthly($key) ? 'كود خصم' : 'FL-0042'); // who stopped half-way and the month's code are about no order
+            $res = $this->get("/admin/mails/{$key}/preview")->assertOk()->assertSee($own);
             $this->assertStringContainsString("sandbox; default-src 'none'", (string) $res->headers->get('Content-Security-Policy'));
             $this->assertNotSame('', trim((string) ShopMails::sample($key)->render()));
         }

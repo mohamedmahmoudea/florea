@@ -216,7 +216,7 @@ ${steps}
 <ul class="doc-list">
 <li>في الطلب: اسمك وموبايلك ومحافظتك، والقطع اللي طلبتها وألوانها وكلام الكارت. ولو كتبتهم: إيميلك، والميعاد، وملاحظاتك، ومكان التوصيل على الخريطة. وبنسجّل معاه عنوان التوصيل والمدفوع اللي بنتفق عليهم معاك.</li>
 <li>لو طلبت برواز بصورتك: الصورة اللي رفعتها، عشان نشتغل عليها.</li>
-<li>في الحساب: اسمك وموبايلك، ومفضّلتك وشنطتك وطلباتك، وكلمة سر مشفّرة محدش عندنا يقدر يقراها.</li>
+<li>في الحساب: اسمك وموبايلك، ومفضّلتك وشنطتك وطلباتك، وكلمة سر مشفّرة محدش عندنا يقدر يقراها. ولو كتبت إيميلك في الحساب: بنبعتلك عليه تذكير بكود الخصم الشهري، وتقدر توقّفه في أي وقت.</li>
 <li>على جهازك إنت: شنطتك ومفضّلتك، وبيانات آخر طلب عشان ماتكتبهاش تاني، وأكواد طلباتك، ورقم عشوائي بيميّز المتصفح ده.</li>
 </ul>
 <h2>كتبت بياناتك وما كمّلتش؟</h2>
@@ -242,7 +242,7 @@ ${steps}
 <ul class="doc-list">
 <li>With an order: your name, mobile number and governorate, the pieces you ordered, their colours and the card's words. If you wrote them: your email, the date, your notes and the delivery place on the map. We add the delivery address and the payments we agree on with you.</li>
 <li>If you ordered a frame with your photo: the photo you uploaded, so we can work on it.</li>
-<li>With an account: your name and mobile number, your favourites, bag and orders, and an encrypted password that nobody here can read.</li>
+<li>With an account: your name and mobile number, your favourites, bag and orders, and an encrypted password that nobody here can read. If you add your email to the account, we send your monthly discount reminder there, and you can stop it at any time.</li>
 <li>On your own device: your bag and favourites, and the details of your last order so you do not type them again, your order codes, and a random number that marks this browser.</li>
 </ul>
 <h2>Typed your details and did not finish?</h2>

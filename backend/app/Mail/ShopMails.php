@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Enums\OrderStatus;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\MonthlyCode;
 
 /**
  * Every email the shop sends: what it is, who gets it and whether it goes out. The switches and the two addresses are typed in
@@ -20,6 +21,10 @@ final class ShopMails
         'order_shipped' => ['label' => 'طلبك اتشحن', 'when' => 'بيروح للعميل لما الطلب يبقى «اتشحن»، وفيه الباقي عند الاستلام.', 'default' => true, 'status' => OrderStatus::Shipped],
         'order_delivered' => ['label' => 'طلبك اتسلّم', 'when' => 'بيروح للعميل لما الطلب يبقى «اتسلّم»: شكر صغير.', 'default' => false, 'status' => OrderStatus::Delivered],
         'order_cancelled' => ['label' => 'طلبك اتلغى', 'when' => 'بيروح للعميل لما الطلب يبقى «اتلغى».', 'default' => true, 'status' => OrderStatus::Cancelled],
+        // switched on, and timed, in «المزيد ← كود الخصم الشهري» (App\Support\MonthlyCode)
+        'monthly_reminder' => ['label' => 'تذكير كود الشهر', 'when' => 'بيروح لصاحب الحساب اللي حافظ إيميله ولسه ما استخدمش كود الشهر، قبل ما الشهر يخلص.', 'default' => false, 'monthly' => 'reminder'],
+        'monthly_start' => ['label' => 'كود الشهر وصل', 'when' => 'بيروح لأصحاب الحسابات أول الشهر بالكود الجديد.', 'default' => false, 'monthly' => 'start'],
+        'monthly_last' => ['label' => 'آخر يوم في كود الشهر', 'when' => 'بيروح في آخر يوم من الشهر للي لسه ما استخدمش الكود.', 'default' => false, 'monthly' => 'last'],
         'admin_new_order' => ['label' => 'طلب جديد', 'when' => 'بيروح ليك إنت أول ما ييجي طلب من الموقع، وفيه بيانات العميل وزرار يفتح الطلب.', 'default' => true, 'admin' => true],
         'admin_unfinished' => ['label' => 'حد ما كمّلش', 'when' => 'لما حد يكتب رقمه أو إيميله في الطلب أو الحساب الجديد ويقف نص ساعة. اللي وقفوا مع بعض في ميل واحد.', 'default' => false, 'admin' => true],
         'admin_cancelled' => ['label' => 'طلب اتلغى', 'when' => 'لما طلب يبقى «اتلغى»، وفيه بيانات العميل واللي كان طالبه.', 'default' => false, 'admin' => true],
@@ -35,14 +40,28 @@ final class ShopMails
         return self::MAILS[$key]['admin'] ?? false;
     }
 
+    /** One of the month's code: which one (App\Models\MonthlyMail::KINDS). */
+    public static function monthly(string $key): ?string
+    {
+        return self::MAILS[$key]['monthly'] ?? null;
+    }
+
     public static function isOn(string $key): bool
     {
+        if ($kind = self::monthly($key)) {
+            return MonthlyCode::on()['mail'][$kind] ?? false;
+        }
+
         return (bool) (self::saved()['on'][$key] ?? self::MAILS[$key]['default']);
     }
 
     /** What it looks like, with an order or a visitor that never were: for «معاينة» and «ابعت تجربة». */
-    public static function sample(string $key): OrderMail|UnfinishedMail
+    public static function sample(string $key): OrderMail|UnfinishedMail|MonthlyCodeMail
     {
+        if ($kind = self::monthly($key)) {
+            return MonthlyCodeMail::sample($kind);
+        }
+
         return $key === 'admin_unfinished' ? UnfinishedMail::sample() : OrderMail::sample($key);
     }
 

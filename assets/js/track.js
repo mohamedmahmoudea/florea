@@ -2,7 +2,7 @@
    with a first name, items, status and dates only. */
 (() => {
   const FL = window.FL;
-  const { $, esc, L, num, waLink, applyI18n, renderCart, renderPromo, renderGov, initCommon, money } = FL;
+  const { $, esc, L, num, waLink, applyI18n, renderCart, renderPromo, renderGov, initCommon, money, moneyText } = FL;
 
   const FLOW = ["new", "deposit_paid", "in_progress", "ready", "shipped", "delivered"];
   const T = {
@@ -15,7 +15,7 @@
       net: "مش قادرين نوصل دلوقتي، جرّب كمان شوية", wa: "كلّمنا على واتساب",
       waText: c => c ? `أهلاً فلوريا، عندي سؤال عن طلبي كود ${c}` : "أهلاً فلوريا، عندي سؤال عن طلبي",
       hello: n => n ? `أهلاً يا ${n}` : "أهلاً", order: "طلب", status: "الحالة", due: "ميعاد التسليم المتوقع", items: "الطلب",
-      pending: "السعر لسه هيتحدد وهنكلمك نأكده", left: "المتبقي", zero: "مفيش متبقي، الطلب مدفوع", over: "مدفوع زيادة",
+      pending: "السعر لسه هيتحدد وهنكلمك نأكده", monthly: m => `خصم شهر ${m}`, left: "المتبقي", zero: "مفيش متبقي، الطلب مدفوع", over: "مدفوع زيادة",
       done: "تم", now: "دلوقتي", todo: "لسه", steps: "مراحل الطلب", st: {
         new: "جديد", deposit_paid: "العربون اتدفع", in_progress: "بيتعمل", ready: "جاهز", shipped: "اتشحن", delivered: "اتسلّم", cancelled: "اتلغى" },
       cancelled: "الطلب ده اتلغى. لو ده مش مقصود كلّمنا على واتساب."
@@ -29,7 +29,7 @@
       net: "We can't reach the server right now. Please try again in a little while.", wa: "Message us on WhatsApp",
       waText: c => c ? `Hello Floréa, I'd like to ask about my order ${c}` : "Hello Floréa, I'd like to ask about my order",
       hello: n => n ? `Hello ${n}` : "Hello", order: "Order", status: "Status", due: "Expected delivery", items: "Your order",
-      pending: "The price is still being set and we'll get in touch to confirm it", left: "Balance due", zero: "Nothing left to pay", over: "Paid in excess",
+      pending: "The price is still being set and we'll get in touch to confirm it", monthly: m => `${m} discount`, left: "Balance due", zero: "Nothing left to pay", over: "Paid in excess",
       done: "Done", now: "Now", todo: "Next", steps: "Order progress", st: {
         new: "New", deposit_paid: "Deposit paid", in_progress: "Being made", ready: "Ready", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" },
       cancelled: "This order was cancelled. If that wasn't expected, message us on WhatsApp."
@@ -66,6 +66,9 @@
     }).join("") + `</ol>`;
   }
 
+  /* the month's discount, when the order has it */
+  const monthlyLine = m => m && /^\d{4}-\d{2}$/.test(m.month) ? `<p class="track-bal">${esc(t().monthly(new Date(m.month + "-15T12:00:00Z").toLocaleDateString(L() === "ar" ? "ar-EG" : "en-GB", { month: "long", timeZone: "UTC" })))}: <b><bdi>− ${moneyText(m.amount)}</bdi></b></p>` : "";
+
   function balanceLine(r) {
     const tt = t();
     if (r.price_pending || r.balance === null) return `<p class="track-note">${esc(tt.pending)}</p>`;
@@ -93,7 +96,7 @@
       ${timeline(r)}
       <h3>${esc(tt.items)}</h3>
       <ul class="track-items">${r.items.map(i => `<li>${esc(L() === "en" && i.name_en ? i.name_en : i.name)}${i.qty > 1 ? ` <bdi>× ${esc(num(i.qty))}</bdi>` : ""}</li>`).join("")}</ul>
-      ${balanceLine(r)}`;
+      ${monthlyLine(r.monthly)}${balanceLine(r)}`;
     if (r.family) FL.loadFamily().then(f => { if (result === r) f.codes(box, r.family); }).catch(() => { /* the order itself is on the page */ });
   }
 

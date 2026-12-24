@@ -627,3 +627,22 @@ section.card+section.card,section.card+details.card{margin-top:14px}
 .mail__to{order:-1;margin-inline-start:auto;color:var(--muted);font-size:14px}
 .switch input:checked ~ .mail__to::before{content:attr(data-on)}
 .switch input:not(:checked) ~ .mail__to::before{content:attr(data-off)}
+
+/* «كود الخصم الشهري» */
+.mon-form .row--2>.field{align-content:start}
+.mon{display:grid;gap:8px}
+.mon__row{padding:0 14px;border:1.5px solid var(--line);border-radius:var(--r-sm);background:var(--paper)}
+.mon__row>summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;min-height:48px;padding:6px 0}
+.mon__row>summary b{color:var(--plum)}
+.mon__row>summary b::after{content:"▾";margin-inline-start:8px;font-size:14px;color:var(--mauve)}
+.mon__row[open]>summary b::after{content:"▴"}
+.mon__fields{display:grid;gap:0 14px;padding-top:8px}
+.mon__fields .field{margin-bottom:12px}
+@media (min-width:640px){.mon__fields{grid-template-columns:1.4fr 1fr 1fr auto;align-items:start}.mon__fields .check{margin-top:30px}}
+.list.who,.card.who,ul.who{padding:4px 20px}
+.who li{display:grid;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1.5px dashed var(--line)}
+.who li:last-child{border-bottom:0}
+.who small,.who bdi{overflow-wrap:anywhere}
+.who__state{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.who .btn{justify-self:start}
+@media (min-width:760px){.who li{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,auto)}}

@@ -41,6 +41,7 @@
     @if ($order->shipping_fee > 0)<div><dt>الشحن</dt><dd>{{ Fmt::money($order->shipping_fee) }}</dd></div>@endif
     @if ($order->discount > 0)<div><dt>خصم</dt><dd>− {{ Fmt::money($order->discount) }}</dd></div>@endif
     @if ($order->familyRedemption)<div><dt>عائلة المتاجر <small class="muted">كود من {{ \App\Services\Family\FamilyShops::name($order->familyRedemption->iss) }}</small></dt><dd>{{ $order->family_discount > 0 ? '− '.Fmt::money($order->family_discount) : 'هدية العائلة: '.$order->familyRedemption->gift_label }}</dd></div>@endif
+    @if ($order->monthly_discount > 0)<div><dt>كود الخصم الشهري <small class="muted">{{ $order->monthly_code }} · شهر {{ \App\Support\MonthlyCode::name((string) $order->monthly_month) }}</small></dt><dd>− {{ Fmt::money($order->monthly_discount) }}</dd></div>@endif
     <div class="kv__total"><dt>الإجمالي</dt><dd>{{ $order->price_pending ? 'لسه' : Fmt::money($order->total()) }}</dd></div>
     <div><dt>المدفوع</dt><dd>{{ Fmt::money((int) $order->paid) }}</dd></div>
     <div><dt>الباقي</dt><dd>{{ $order->price_pending ? 'لسه هيتحدد' : Fmt::money(max(0, $order->balance())) }}</dd></div>

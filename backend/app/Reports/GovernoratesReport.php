@@ -21,7 +21,7 @@ final class GovernoratesReport
         OrderFilters::sales($orders);
         $period->apply($orders);
         $found = DB::query()->fromSub($orders, 'o')->groupBy('o.governorate')
-            ->selectRaw('o.governorate as governorate, COUNT(*) as orders, SUM(o.pieces) as pieces, SUM(o.items_total + o.shipping_fee - o.discount - o.family_discount) as sales')
+            ->selectRaw('o.governorate as governorate, COUNT(*) as orders, SUM(o.pieces) as pieces, SUM(o.items_total + o.shipping_fee - o.discount - o.family_discount - o.monthly_discount) as sales')
             ->orderByDesc('sales')->orderBy('governorate')->get();
 
         $sales = (int) $found->sum('sales');

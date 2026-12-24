@@ -33,6 +33,9 @@ final class OrderInvoice
         if ($order->family_discount > 0) {
             $sums[] = ['label' => 'خصم عائلة المتاجر', 'value' => -(int) $order->family_discount];
         }
+        if ($order->monthly_discount > 0) {
+            $sums[] = ['label' => $order->monthlyLabel(), 'value' => -(int) $order->monthly_discount];
+        }
         $sums[] = ['label' => 'الإجمالي', 'value' => $known ? $order->total() : null, 'strong' => true];
         $sums[] = ['label' => 'المدفوع', 'value' => (int) $order->paid];
         $sums[] = ['label' => 'الباقي', 'value' => $known ? max(0, $order->balance()) : null, 'strong' => true];

@@ -26,7 +26,7 @@ final class DeliveryReport
         return Order::query()->withMoney()->whereIn('orders.status', self::STATUSES)->where(fn (Builder $q) => $q
             ->where('orders.status', '!=', OrderStatus::Delivered->value)
             ->orWhere('orders.price_pending', true)
-            ->orWhereRaw('('.$items->toSql().') + orders.shipping_fee - orders.discount - orders.family_discount > ('.$paid->toSql().')'));
+            ->orWhereRaw('('.$items->toSql().') + orders.shipping_fee - orders.discount - orders.family_discount - orders.monthly_discount > ('.$paid->toSql().')'));
     }
 
     /** What the courier brings back; null while the price is not known. */

@@ -44,6 +44,11 @@ class PlaceOrderRequest extends FormRequest
             'family.token' => ['required_with:family', 'string', 'max:400'],
             'family.items_total' => ['required_with:family', 'integer', 'min:0'],
             'family.discount' => ['required_with:family', 'integer', 'min:0'],
+            // the month's code of a signed-in account, with the same two numbers (MonthlyOffer::confirm)
+            'monthly' => ['sometimes', 'array'],
+            'monthly.code' => ['required_with:monthly', 'string', 'max:40'],
+            'monthly.items_total' => ['required_with:monthly', 'integer', 'min:0'],
+            'monthly.discount' => ['required_with:monthly', 'integer', 'min:0'],
             'items' => ['required', 'array', 'min:1', 'max:20'],
             'items.*' => ['array'],
             'items.*.kind' => ['required', Rule::in(['product', 'custom'])],

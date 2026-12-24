@@ -82,7 +82,7 @@ class CustomerController extends Controller
     }
 
     /**
-     * Accounts keep no email and the shop sends no SMS, so a forgotten password is reset here: a new temporary password is shown once to the
+     * Few accounts have an email (it is only for the reminder of the month's code) and the shop sends no SMS, so a forgotten password is reset here: a new temporary password is shown once to the
      * admin, who sends it to the customer on WhatsApp. Every device signed in to the account is signed out.
      */
     public function resetPassword(string $phone, CustomerTokens $tokens)

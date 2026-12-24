@@ -44,7 +44,7 @@ class OrderItemEditor
         $order = Order::query()->withMoney()->findOrFail($order->id);
 
         return sha1(json_encode([
-            $order->status->value, $order->shipping_fee, $order->discount, (int) $order->paid,
+            $order->status->value, $order->shipping_fee, $order->discount, (int) $order->monthly_discount, (int) $order->paid,
             $order->items()->orderBy('id')->get()->map(fn (OrderItem $i) => [$i->id, $i->product_id, $i->name_snapshot, $i->unit_price, $i->qty, $i->colorsLine(), $i->card_text])->all(),
         ]));
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\MonthlyRedemption;
 use App\Models\Order;
 use App\Models\OrderEvent;
 use App\Models\Setting;
@@ -23,24 +24,32 @@ class OrderRepricer
             $pending = $fresh->items()->whereNull('unit_price')->exists();
             $itemsTotal = (int) $fresh->items_total;
 
-            if (! $pending && (int) $fresh->discount + (int) $fresh->family_discount > $itemsTotal + (int) $fresh->shipping_fee) {
+            // the month's discount is off the products and never more than them, so it follows an order that got smaller (and one that grew back)
+            $monthly = $monthlyBefore = (int) $fresh->monthly_discount;
+            if ($monthly > 0 && ! $pending) {
+                $promised = max($monthly, (int) MonthlyRedemption::query()->where('order_id', $fresh->id)->value('amount'));
+                $monthly = min($promised, $itemsTotal);
+            }
+
+            if (! $pending && (int) $fresh->discount + (int) $fresh->family_discount + $monthly > $itemsTotal + (int) $fresh->shipping_fee) {
                 throw ValidationException::withMessages(['discount' => 'الخصم أكبر من إجمالي الطلب.']);
             }
 
-            $update = ['price_pending' => $pending];
+            $update = ['price_pending' => $pending] + ($monthly !== $monthlyBefore ? ['monthly_discount' => $monthly] : []);
             // Only the "unknown price" -> "known price" flip fills the deposit; an edited deposit is never overwritten.
-            // The deposit is worked out after the family-of-shops discount, as it was when the order was placed.
+            // The deposit is worked out after the family-of-shops discount and the month's one, as it was when the order was placed.
             $percent = (int) Setting::current()->deposit_percent;
-            $family = (int) $fresh->family_discount;
+            $off = (int) $fresh->family_discount + $monthly;
             if ($fresh->price_pending && ! $pending && (int) $fresh->deposit_due === 0) {
-                $update['deposit_due'] = Money::deposit($itemsTotal - $family, $percent);
+                $update['deposit_due'] = Money::deposit($itemsTotal - $off, $percent);
             } elseif ($oldItemsTotal !== null && $oldItemsTotal !== $itemsTotal
-                && (int) $fresh->deposit_due === Money::deposit($oldItemsTotal - $family, $percent)) {
+                && (int) $fresh->deposit_due === Money::deposit($oldItemsTotal - (int) $fresh->family_discount - $monthlyBefore, $percent)) {
                 // Deposit was never hand-edited (it equals the rule for the old prices): follow the new prices.
-                $update['deposit_due'] = Money::deposit($itemsTotal - $family, $percent);
+                $update['deposit_due'] = Money::deposit($itemsTotal - $off, $percent);
             }
-            if ($oldItemsTotal !== null && ! $pending && ($update['deposit_due'] ?? (int) $fresh->deposit_due) > $fresh->total()) {
-                $update['deposit_due'] = $fresh->total(); // nobody is asked for a deposit above the whole order
+            $total = $fresh->total() + $monthlyBefore - $monthly;
+            if ($oldItemsTotal !== null && ! $pending && ($update['deposit_due'] ?? (int) $fresh->deposit_due) > $total) {
+                $update['deposit_due'] = $total; // nobody is asked for a deposit above the whole order
             }
             $before = (int) $fresh->deposit_due;
             $fresh->update($update);
@@ -48,6 +57,13 @@ class OrderRepricer
                 OrderEvent::create([
                     'order_id' => $fresh->id, 'status' => $fresh->status->value, 'at' => now(),
                     'note' => 'اتحدّث العربون المطلوب من '.$before.' لـ '.$update['deposit_due'].' جنيه',
+                    'user_id' => auth()->id(),
+                ]);
+            }
+            if ($monthly !== $monthlyBefore) {
+                OrderEvent::create([
+                    'order_id' => $fresh->id, 'status' => $fresh->status->value, 'at' => now(),
+                    'note' => 'كود الخصم الشهري بقى '.$monthly.' بدل '.$monthlyBefore.' جنيه، لأنه مايزيدش عن قيمة المنتجات',
                     'user_id' => auth()->id(),
                 ]);
             }

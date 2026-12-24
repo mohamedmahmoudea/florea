@@ -1,0 +1,57 @@
+/* «كود الخصم الشهري» (assets/js/monthly.js): loaded with it, only while the dashboard has it on */
+.mon-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;border:0;background:none;color:var(--plum);font-weight:600;font-size:15px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rose);text-underline-offset:5px}
+
+/* the window */
+.mon-body{display:flex;flex-direction:column;gap:12px;padding:20px 22px 2px;text-align:center}
+.mon-body p{font-size:15.5px;line-height:1.75;color:var(--muted)}
+.mon-body .mon-big{font-size:19px;font-weight:600;line-height:1.5;color:var(--ink)}
+.mon-body .btn{width:100%}
+.mon-body .mon-link{align-self:center}
+.mon-ticket{display:grid;justify-items:center;gap:4px;padding:18px 16px;border:2px dashed var(--stitch);border-radius:var(--r-sm);background:var(--white);color:var(--ink);text-align:center}
+.mon-ticket code{font-family:inherit;font-size:clamp(24px,7.4vw,30px);font-weight:700;letter-spacing:.08em;line-height:1.3;color:var(--plum);user-select:all;overflow-wrap:anywhere}
+.mon-ticket b{font-size:17px}
+.mon-ticket small{color:var(--muted);font-size:14px;line-height:1.6}
+.mon-ticket.is-used code{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;user-select:auto}
+
+/* the question */
+.mon-ask{width:min(420px,calc(100% - 32px));padding:26px 24px 24px}
+.offer.mon-ask[open]{display:grid;grid-template-columns:1fr;gap:12px}
+.mon-ask h2{font-size:23px;line-height:1.35}
+.mon-ask p{font-size:16px;line-height:1.8}
+.mon-ask div{display:grid;gap:10px;margin-top:6px}
+
+/* a switch, in the bag and in the account */
+.mon-switch{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--white);cursor:pointer}
+.mon-switch > span{display:grid;line-height:1.55}
+.mon-switch b{font-size:15.5px;font-weight:600}
+.mon-switch small{color:var(--muted);font-size:14px}
+.mon-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.mon-switch i{flex:none;position:relative;width:50px;height:30px;border-radius:15px;background:var(--ctl);transition:background .2s}
+.mon-switch i::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:22px;height:22px;border-radius:50%;background:var(--paper);transition:inset-inline-start .2s}
+.mon-switch input:checked + i{background:var(--success)}
+.mon-switch input:checked + i::after{inset-inline-start:24px}
+.mon-switch input:focus-visible + i{outline:3px solid var(--ring,var(--focus));outline-offset:3px}
+.mon-switch.is-off,.mon-switch.is-off input{cursor:default}
+.mon-switch.is-off i{opacity:.45}
+
+/* the bag */
+.mon-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:10px 14px 4px;border:1px dashed var(--stitch);border-radius:12px;background:var(--white);font-size:15px}
+.mon-line span{display:flex;flex-wrap:wrap;gap:0 12px;margin-inline-start:-6px}
+.mon-quiet{font-size:14px}
+.mon-msg{display:block;margin-top:6px;color:var(--error);font-size:14px;line-height:1.6}
+.totals .mon-off{color:var(--success);font-weight:600}
+.mon-thanks{color:var(--success);font-weight:600}
+
+/* the account */
+.mon-acct{display:grid;gap:12px;padding-block:4px 8px}
+.mon-acct > *{min-width:0}
+.mon-acct h4{margin:0;font-size:15.5px}
+.mon-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:15px}
+.mon-status .chip{font-size:13px;padding:0 10px}
+.mon-status .mon-ok{color:var(--success);border-color:var(--success)}
+.mon-log{list-style:none;margin:0;padding:0}
+.mon-log li{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.mon-log bdi{color:var(--muted)}
+.mon-saved{font-weight:600;color:var(--success);font-size:15px}
+@media (prefers-reduced-motion:reduce){.mon-switch i,.mon-switch i::after{transition:none}}
+.mon-pop h2,.mon-ask h2,.mon-body p{text-wrap:balance}

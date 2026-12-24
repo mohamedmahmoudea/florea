@@ -108,13 +108,15 @@ final class OrderMail extends Mailable
         $when = ['label' => 'ميعاد التسليم المتوقع', 'value' => $due];
         $total = ['label' => $o->shipping_fee > 0 || $o->price_pending ? 'الإجمالي' : 'الإجمالي من غير الشحن', 'value' => $o->price_pending ? 'السعر لسه هيتحدد' : $brand->money($o->total()), 'strong' => true];
         $ship = ['label' => 'الشحن', 'value' => $o->shipping_fee > 0 ? $brand->money($o->shipping_fee) : 'بنأكده معاك'];
-        $off = $o->discount + $o->family_discount > 0 ? ['label' => 'الخصم', 'value' => $brand->money(-($o->discount + $o->family_discount))] : null;
+        $cut = (int) $o->discount + (int) $o->family_discount;
+        $off = $cut > 0 ? ['label' => 'الخصم', 'value' => $brand->money(-$cut)] : null;
+        $month = $o->monthly_discount > 0 ? ['label' => $o->monthlyLabel(), 'value' => $brand->money(-$o->monthly_discount)] : null;
         $had = $paid > 0 ? ['label' => 'المدفوع', 'value' => $brand->money($paid)] : null;
         $rest = $left ? ['label' => 'الباقي', 'value' => $brand->money($left), 'strong' => true] : null;
 
         [$heading, $lines, $facts] = match ($this->mailKey) {
             'order_received' => ['طلبك وصلنا', ['شكرًا إنك اخترت فلوريا. طلبك اتسجّل، وهنكلمك على واتساب نأكد التفاصيل والشحن والعربون، وبعدها نبدأ نجهزه.'],
-                [$code, $when, $off, $ship, $total, $o->deposit_due > 0 ? ['label' => 'العربون المطلوب', 'value' => $brand->money($o->deposit_due)] : null]],
+                [$code, $when, $off, $month, $ship, $total, $o->deposit_due > 0 ? ['label' => 'العربون المطلوب', 'value' => $brand->money($o->deposit_due)] : null]],
             'order_confirmed' => ['طلبك اتأكد', [$paid > 0 ? 'العربون وصل، وطلبك دخل التجهيز. كل قطعة بتتعمل بالإيد عشانك.' : 'أكدنا طلبك ودخل التجهيز. كل قطعة بتتعمل بالإيد عشانك.'], [$code, $when, $had, $rest]],
             'order_ready' => ['طلبك جاهز', ['خلصنا طلبك وبنجهزه للشحن.'], [$code, $when, $rest]],
             'order_shipped' => ['طلبك في الطريق ليك', ['طلبك خرج للشحن. خلّي موبايلك قريب، المندوب هيكلمك قبل ما يوصل.'], [$code, $rest ? ['label' => 'الباقي عند الاستلام'] + $rest : null]],
@@ -150,6 +152,7 @@ final class OrderMail extends Mailable
                 ['label' => 'ميعاد التسليم', 'value' => Fmt::latin(Fmt::day($o->due_date)).($o->rush ? ' (مستعجل)' : '')],
                 $o->notes ? ['label' => 'ملاحظات', 'value' => $o->notes] : null,
                 $o->family_discount > 0 ? ['label' => 'خصم عائلة المتاجر', 'value' => $brand->money(-$o->family_discount)] : null,
+                $o->monthly_discount > 0 ? ['label' => $o->monthlyLabel(), 'value' => $brand->money(-$o->monthly_discount)] : null,
                 ['label' => 'الإجمالي', 'value' => $o->price_pending ? 'فيه هدية مخصوصة سعرها لسه هيتحدد' : $brand->money($o->total()), 'strong' => true],
                 $o->deposit_due > 0 ? ['label' => 'العربون المطلوب', 'value' => $brand->money($o->deposit_due)] : null,
             ])),
@@ -177,7 +180,8 @@ final class OrderMail extends Mailable
         ])->all();
     }
 
-    private static function plainName(string $name): string
+    /** The first name when it is plainly one, or nothing: a name is typed by anybody and goes in a mail's heading. */
+    public static function plainName(string $name): string
     {
         $first = (preg_split('/\s+/u', trim($name)) ?: [''])[0];
 

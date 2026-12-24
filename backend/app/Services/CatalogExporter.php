@@ -7,6 +7,7 @@ use App\Models\Occasion;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Support\Ambience;
+use App\Support\MonthlyCode;
 use App\Support\Popup;
 
 class CatalogExporter
@@ -72,9 +73,10 @@ class CatalogExporter
      * The backup file of the repo (toJson) never has them, so a copy of the store somewhere else measures nothing.
      *
      * @param  array<string, mixed>|null  $data  toArray(), when it is at hand
+     * @param  bool  $live  this is the API's own answer, not a file kept for later
      * @return array<string, mixed>
      */
-    public function forStore(?array $data = null): array
+    public function forStore(?array $data = null, bool $live = false): array
     {
         $data ??= $this->toArray();
         $s = Setting::current();
@@ -84,6 +86,10 @@ class CatalogExporter
         // «أجواء الموسم» (assets/ambience/season.js), only when it is on
         if ($ambience = Ambience::forStore($s->ambience)) {
             $data['settings']['ambience'] = $ambience;
+        }
+        // «كود الخصم الشهري» (assets/js/monthly.js), only while it is on, and never in a copy: next month it would be the wrong code
+        if ($live && ($monthly = MonthlyCode::forStore($s))) {
+            $data['settings']['monthly'] = $monthly;
         }
 
         return $data;

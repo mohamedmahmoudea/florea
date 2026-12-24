@@ -76,6 +76,8 @@ class OrderTracker
             'due_date' => $order->due_date->toDateString(),
             'price_pending' => (bool) $order->price_pending,
             'balance' => $order->price_pending ? null : $order->balance(),
+            // why the balance is less than the pieces add up to
+            ...($order->monthly_discount > 0 ? ['monthly' => ['month' => $order->monthly_month, 'code' => $order->monthly_code, 'amount' => (int) $order->monthly_discount]] : []),
             'items' => $order->items->map(fn ($i) => [
                 'name' => $i->product?->name_ar ?? $i->name_snapshot,
                 'name_en' => $i->product?->name_en ?? $i->name_snapshot,

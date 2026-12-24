@@ -10,6 +10,7 @@
    All visible strings live in common.js (UI / EN). FL.initAccount() is called by each page after FL.initSearch(). */
 (() => {
   const FL = window.FL;
+  FL.accountKnowsMonthly = true; /* common.js starts the monthly code only when this file keeps its state */
   const KEY = "fl-account", DIRTY = "fl-account-dirty";
   const lsDel = k => { try { window.localStorage.removeItem(k); } catch { /* nothing was kept */ } };
   const readJson = (k, fallback) => { try { return JSON.parse(FL.lsGet(k)) || fallback; } catch { return fallback; } };
@@ -90,6 +91,28 @@
     if (dirty.size) push();
   }
 
+  /* ---------- the monthly code (monthly.js): what the server says of this account. undefined: not told yet, null: nothing to show ---------- */
+  const setMonthly = m => { FL.monthlyState = m || null; if (FL.monthly) { FL.monthly.changed(); renderDialog(false, true); } };
+  /* asked again after an order, or when the server refused the code */
+  FL.monthlyRefresh = async () => {
+    if (!acct || !(FL.catalog && FL.catalog.settings.monthly)) return;
+    try {
+      const r = await call("/monthly");
+      if (r.status === 401) return gone();
+      if (r.status === 200 && r.json) setMonthly(r.json.monthly);
+    } catch { /* what is known stays */ }
+  };
+  /* {email} and/or {reminder} -> "ok" | "invalid" | "net", or nothing when the account is no longer signed in */
+  FL.monthlyReminder = async change => {
+    try {
+      const r = await call("/reminder", change, "PUT");
+      if (r.status === 401) { gone(); return undefined; }
+      if (r.status !== 200 || !r.json) return r.status === 422 ? "invalid" : "net";
+      FL.monthlyState = r.json.monthly || null;
+      return "ok";
+    } catch { return "net"; }
+  };
+
   /* from order.js; an older cached copy of it must never stop a sign-in */
   const visitorKey = () => FL.visitor ? FL.visitor() : undefined;
   const holdTyped = on => { if (FL.holdTyped) FL.holdTyped(on); };
@@ -98,10 +121,12 @@
   function signIn(j) {
     acct = { token: j.token, name: j.customer.name, first: j.customer.first_name || j.customer.name, phone: j.customer.phone };
     saveAcct();
+    FL.monthlyState = j.monthly || null;
     apply(j, true);
     dropTyped(); /* known by now, nothing more to keep */
     claimDevice();
     sync();
+    if (FL.monthly) FL.monthly.changed();
   }
 
   /* the token stopped working (signed out elsewhere, password reset by the shop): back to a guest, the device copy stays */
@@ -109,6 +134,7 @@
     dropTyped();
     acct = null; saveAcct(); dirty.clear(); saveDirty(); orders = null;
     sync();
+    setMonthly(null);
     FL.toast(FL.u().aGone);
   }
 
@@ -129,6 +155,7 @@
     if (mail) mail.value = ""; /* it came with her details */
     tab = "in";
     sync();
+    setMonthly(null);
     if (dlg && dlg.open) FL.$("#a-in-phone", dlg).focus();
     FL.toast(FL.u().aOutDone);
   }
@@ -154,7 +181,7 @@
     } catch { /* fall through */ }
     loadOrders();
   }
-  FL.onOrderDone = () => { if (acct) setTimeout(loadOrders, 400); };
+  FL.onOrderDone = () => { if (acct) setTimeout(() => { loadOrders(); FL.monthlyRefresh(); }, 400); };
 
   /* ---------- the order form: "save my details and create an account" ---------- */
   FL.accountFromOrder = async () => {
@@ -216,7 +243,7 @@
   const fmtDay = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""), d = m && new Date(+m[1], +m[2] - 1, +m[3]); return d && !isNaN(d) ? d.toLocaleDateString(FL.L() === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long" }) : ""; };
 
   function guestHTML() {
-    const u = FL.u(), esc = FL.esc, isIn = tab === "in";
+    const u = FL.u(), esc = FL.esc, isIn = tab === "in", mail = FL.monthly && FL.monthly.signUp();
     return `<p class="a-lead muted">${esc(u.aLead)}</p>
       <div class="a-tabs" role="tablist" aria-label="${esc(u.aTabs)}">
         <button type="button" role="tab" id="a-tab-in" aria-controls="a-in" aria-selected="${isIn}" tabindex="${isIn ? 0 : -1}">${esc(u.aIn)}</button>
@@ -234,6 +261,7 @@
         ${fieldHTML("a-new-phone", u.aPhone, 'type="tel" inputmode="tel" autocomplete="username" dir="ltr" required')}
         <p class="kept-note">${esc(u.kept)} <a href="${FL.L() === "en" ? "en/" : ""}privacy/" target="_blank" rel="noopener">${esc(u.keptGo)}</a></p>
         <label class="hp" aria-hidden="true">website<input name="website" tabindex="-1" autocomplete="off"></label>
+        ${mail ? fieldHTML("a-new-email", mail.label, 'type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="190"', mail.hint) : ""}
         ${fieldHTML("a-new-pass", u.aPass, 'type="password" autocomplete="new-password" minlength="8" maxlength="72" required', u.aPassHint)}
         <p class="a-msg" id="a-new-msg" role="alert"></p>
         <button class="btn btn-dark wide" type="submit">${esc(u.aCreate)}</button>
@@ -261,6 +289,7 @@
         <button type="button" class="a-chip" data-a-favs>${esc(u.aFavs)} <b>${FL.num(nFav)}</b></button>
         <button type="button" class="a-chip" data-a-bag>${esc(u.aBag)} <b>${FL.num(nBag)}</b></button>
       </div>
+      ${FL.monthly ? FL.monthly.section() : ""}
       <h3 class="a-h">${esc(u.aOrders)}</h3>
       <div id="a-orders" aria-live="polite">${ordersHTML()}</div>
       <details class="a-more" id="a-old"><summary>${esc(u.aOld)}</summary>
@@ -279,9 +308,10 @@
       <button class="btn btn-outline wide a-out" type="button" id="a-out">${esc(u.aOut)}</button>`;
   }
 
-  /* ordersOnly: redraw just the list (keeps focus and half-typed forms in the rest of the dialog) */
-  function renderDialog(ordersOnly) {
+  /* ordersOnly: redraw just the list (keeps focus and half-typed forms in the rest of the dialog). monthlyOnly: just «خصوماتي ومكافآتي» */
+  function renderDialog(ordersOnly, monthlyOnly) {
     if (!dlg) return;
+    if (monthlyOnly && acct && FL.$("#a-monthly", dlg)) { FL.monthly.account(dlg); return; }
     const u = FL.u();
     FL.$("#a-title", dlg).textContent = u.aTitle;
     FL.$("#a-close", dlg).setAttribute("aria-label", u.close);
@@ -290,6 +320,7 @@
     const body = FL.$("#a-body", dlg), focusId = document.activeElement && dlg.contains(document.activeElement) ? document.activeElement.id : "";
     const opened = [...body.querySelectorAll("details[open]")].map(d => d.id);
     body.innerHTML = acct ? memberHTML() : guestHTML();
+    if (FL.monthly) FL.monthly.account(body);
     passEyes(body);
     opened.forEach(id => { const d = FL.$("#" + id, body); if (d) d.open = true; });
     if (focusId && FL.$("#" + focusId, dlg)) FL.$("#" + focusId, dlg).focus();
@@ -317,17 +348,19 @@
 
   async function submitNew(form) {
     const u = FL.u(), name = FL.$("#a-new-name", dlg), phone = FL.$("#a-new-phone", dlg), pass = FL.$("#a-new-pass", dlg);
-    [name, phone, pass].forEach(el => flag(el, false));
-    const bad = name.value.trim().length < 2 ? [name, u.aFillName] : !FL.phoneOk(phone.value) ? [phone, u.phone] : pass.value.length < 8 ? [pass, u.aShort] : null;
+    const mail = FL.$("#a-new-email", dlg), email = mail ? mail.value.trim() : ""; /* only while the monthly code is on */
+    [name, phone, pass, ...(mail ? [mail] : [])].forEach(el => flag(el, false));
+    const bad = name.value.trim().length < 2 ? [name, u.aFillName] : !FL.phoneOk(phone.value) ? [phone, u.phone] : email && !FL.emailOk(email) ? [mail, u.email] : pass.value.length < 8 ? [pass, u.aShort] : null;
     if (bad) { flag(bad[0], true); say("a-new-msg", bad[1], true); return bad[0].focus(); }
     say("a-new-msg", ""); busy(form, true); holdTyped(true);
     let r;
-    try { r = await call("/register", { name: name.value.trim(), phone: FL.normPhone(phone.value), password: pass.value, visitor: visitorKey() }); } catch { r = { status: 0 }; }
+    try { r = await call("/register", { name: name.value.trim(), phone: FL.normPhone(phone.value), password: pass.value, visitor: visitorKey(), ...(email ? { email } : {}) }); } catch { r = { status: 0 }; }
     busy(form, false); holdTyped(false);
     if (r.status === 201 && r.json && r.json.token) return welcome(r.json);
     const j = r.json || {}, fields = Array.isArray(j.fields) ? j.fields : [];
-    const msg = j.error === "phone_taken" ? u.aTaken : fields.includes("phone") ? u.phone : fields.includes("password") ? u.aShort : fields.includes("name") ? u.aFillName : u.aNet;
+    const msg = j.error === "phone_taken" ? u.aTaken : fields.includes("phone") ? u.phone : fields.includes("password") ? u.aShort : fields.includes("name") ? u.aFillName : fields.includes("email") ? u.email : u.aNet;
     if (j.error === "phone_taken" || fields.includes("phone")) flag(phone, true);
+    if (mail && fields.includes("email")) flag(mail, true);
     say("a-new-msg", errText(r, msg), true);
   }
 
@@ -414,7 +447,7 @@
       const f = e.target;
       ({ "a-in": submitIn, "a-new": submitNew, "a-claim": submitClaim, "a-pass": submitPass })[f.id]?.(f);
     });
-    dlg.addEventListener("input", e => { if (e.target.matches("input")) flag(e.target, false); });
+    dlg.addEventListener("input", e => { if (e.target.matches(".field input")) flag(e.target, false); });
   }
 
   function open(which, btn) {
@@ -444,11 +477,13 @@
     /* another device may have changed the favourites or the bag: take the account copy (or send this device's unsent change) */
     if (acct) call("/me").then(r => {
       if (r.status === 401) return gone();
-      if (r.status !== 200 || !r.json || !r.json.customer) return;
+      if (r.status !== 200 || !r.json || !r.json.customer) { setMonthly(null); return; }
       acct.name = r.json.customer.name; acct.first = r.json.customer.first_name || acct.name; saveAcct();
+      FL.monthlyState = r.json.monthly || null;
       apply(r.json, false);
       sync();
-    }).catch(() => { /* offline: the device copy is used as it is */ });
+      if (FL.monthly) FL.monthly.changed();
+    }).catch(() => { setMonthly(null); /* offline: the device copy is used as it is */ });
   }
   FL.initAccount = initAccount;
 })();

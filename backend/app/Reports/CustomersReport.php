@@ -77,7 +77,7 @@ final class CustomersReport
         $money = $alive()->withMoney();
         $period->apply($money);
         $inPeriod = DB::query()->fromSub($money, 'o')->groupBy('o.phone')
-            ->selectRaw('o.phone as phone, COUNT(*) as orders, SUM(CASE WHEN o.price_pending THEN 0 ELSE o.items_total + o.shipping_fee - o.discount - o.family_discount END) as total');
+            ->selectRaw('o.phone as phone, COUNT(*) as orders, SUM(CASE WHEN o.price_pending THEN 0 ELSE o.items_total + o.shipping_fee - o.discount - o.family_discount - o.monthly_discount END) as total');
         $ever = $alive()->groupBy('phone')->selectRaw('phone, COUNT(*) as ever_count, MAX(id) as last_id, MIN(created_at) as first_at')->toBase();
 
         $query = $accounts

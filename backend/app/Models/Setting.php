@@ -11,7 +11,7 @@ class Setting extends Model
 
     protected function casts(): array
     {
-        return ['governorates' => 'array', 'theme' => 'array', 'ambience' => 'array', 'popup' => 'array', 'mail' => 'array', 'alerts' => 'array', 'deposit_percent' => 'int', 'family_enabled' => 'bool'];
+        return ['governorates' => 'array', 'theme' => 'array', 'ambience' => 'array', 'popup' => 'array', 'mail' => 'array', 'alerts' => 'array', 'monthly' => 'array', 'deposit_percent' => 'int', 'family_enabled' => 'bool'];
     }
 
     public static function current(): self

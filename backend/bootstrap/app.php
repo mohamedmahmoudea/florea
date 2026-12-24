@@ -25,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // «ما كمّلوش»: looked at behind an answer, at most once every five minutes (the host has no scheduler)
         $middleware->appendToGroup('web', SweepUnfinished::class);
         $middleware->appendToGroup('api', SweepUnfinished::class);
+        // the button in a mail program posts here with no session; the link itself is signed
+        $middleware->validateCsrfTokens(except: ['reminder/*']);
         $middleware->redirectGuestsTo(
             fn (Request $request) => '/admin/login?next='.urlencode(SafeNext::fromGuestRequest($request))
         );

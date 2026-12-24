@@ -35,6 +35,9 @@ Route::prefix('account')->group(function () {
         Route::post('/logout', [AccountController::class, 'logout']);
         Route::put('/favourites', [AccountController::class, 'favourites']);
         Route::put('/bag', [AccountController::class, 'bag']);
+        // «كود الخصم الشهري» (docs/MONTHLY-CODE.md)
+        Route::get('/monthly', [AccountController::class, 'monthly']);
+        Route::put('/reminder', [AccountController::class, 'reminder']);
         Route::post('/password', [AccountController::class, 'password'])->middleware('throttle:account-login');
         Route::get('/orders', [AccountOrderController::class, 'index']);
         Route::post('/orders/claim', [AccountOrderController::class, 'claim'])->middleware('throttle:account-claim');

@@ -46,7 +46,8 @@ class MailController extends Controller
 
     public function toggle(Request $request, string $key)
     {
-        abort_unless(ShopMails::has($key), 404);
+        // the month's code has its switches with its days and its hour, in its own page
+        abort_unless(ShopMails::has($key) && ShopMails::monthly($key) === null, 404);
         $on = (bool) $request->validate(['on' => ['required', 'boolean']])['on'];
         ShopMails::save(['on' => [$key => $on]]);
 

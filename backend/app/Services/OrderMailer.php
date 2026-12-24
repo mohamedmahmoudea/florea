@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Mail\MonthlyCodeMail;
 use App\Mail\OrderMail;
 use App\Mail\ShopMails;
 use App\Mail\UnfinishedMail;
+use App\Models\Customer;
 use App\Models\MailLog;
 use App\Models\Order;
 use App\Models\UnfinishedForm;
@@ -23,6 +25,10 @@ use Throwable;
  */
 class OrderMailer
 {
+    private const LOGIN = 'سيرفر الميل رفض اسم المستخدم أو كلمة السر';
+
+    private const AWAY = 'ماقدرناش نوصل لسيرفر الميل';
+
     public function placed(Order $order): void
     {
         $this->later($order->id, 'order_received');
@@ -53,6 +59,23 @@ class OrderMailer
         if (ShopMails::isOn('admin_unfinished') && ($to = ShopMails::alertsTo())) {
             $this->send(new UnfinishedMail($forms), 'admin_unfinished', $to, null);
         }
+    }
+
+    /**
+     * The month's code to its owner, at once (App\Services\Monthly\MonthlyMailer keeps who got it).
+     *
+     * @param  array<string, mixed>  $term  MonthlyCode::term()
+     * @return ?string why it failed
+     */
+    public function monthly(string $kind, Customer $customer, array $term, string $stop): ?string
+    {
+        return $this->send(new MonthlyCodeMail($kind, $customer->name, $term, $stop), 'monthly_'.$kind, (string) $customer->email, null);
+    }
+
+    /** The trouble is the mail server itself, so the next address would fail too. */
+    public static function serverDown(?string $error): bool
+    {
+        return $error !== null && (str_starts_with($error, self::LOGIN) || str_starts_with($error, self::AWAY));
     }
 
     /** After the change is really saved (an outer transaction may still roll it back), then after the response. */
@@ -113,8 +136,8 @@ class OrderMailer
         $code = preg_match('/got code "?(\d{3})\b/', $m, $x) ? $x[1] : '';
 
         return match (true) {
-            str_contains(strtolower($m), 'authenticat') => 'سيرفر الميل رفض اسم المستخدم أو كلمة السر',
-            preg_match('/connection|timed out|getaddrinfo|stream_socket/i', $m) === 1 => 'ماقدرناش نوصل لسيرفر الميل',
+            str_contains(strtolower($m), 'authenticat') => self::LOGIN,
+            preg_match('/connection|timed out|getaddrinfo|stream_socket/i', $m) === 1 => self::AWAY,
             in_array($code, ['550', '551', '553', '554'], true) => 'السيرفر رفض العنوان ده',
             $code === '552' => 'صندوق الميل اللي رايح له مليان',
             default => 'الإرسال وقف في النص',

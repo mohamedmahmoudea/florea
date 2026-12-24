@@ -15,7 +15,7 @@ use App\Support\OrderFilters;
  * - Net profit = the pieces' price − the order's discounts − the pieces' cost. Shipping goes to the courier, so it is in neither side.
  * - The cost is the copy kept on the order item. A piece without one is left out whole (its price and its share of the discount too),
  *   and is counted in `missing`, so the profit is never a guess.
- * - An order's discount (the typed one and the family-of-shops one) is shared between its pieces by their price.
+ * - An order's discount (the typed one and the one of a code: the family of shops' or the month's) is shared between its pieces by their price.
  */
 final class ProfitFigures
 {
@@ -127,7 +127,7 @@ final class ProfitFigures
     /** Each item with its share of the order's discounts, in whole pounds that add up to exactly the discount. @return list<array{0: OrderItem, 1: int}> */
     public static function shares(Order $order): array
     {
-        $discount = (int) $order->discount + (int) $order->family_discount;
+        $discount = (int) $order->discount + $order->offCode();
         $total = (int) $order->items_total;
         $out = [];
         $sum = $given = 0;

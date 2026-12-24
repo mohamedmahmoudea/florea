@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DataController;
 use App\Http\Controllers\Admin\FamilyController;
 use App\Http\Controllers\Admin\MailController;
+use App\Http\Controllers\Admin\MonthlyController;
 use App\Http\Controllers\Admin\MoreController;
 use App\Http\Controllers\Admin\NoticeController;
 use App\Http\Controllers\Admin\OrderController;
@@ -57,6 +58,10 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
     Route::put('ambience', [AmbienceController::class, 'update'])->name('ambience.update');
     Route::get('popup', [PopupController::class, 'edit'])->name('popup');
     Route::put('popup', [PopupController::class, 'update'])->name('popup.update');
+    // «كود الخصم الشهري» (App\Support\MonthlyCode)
+    Route::get('monthly', [MonthlyController::class, 'edit'])->name('monthly');
+    Route::put('monthly', [MonthlyController::class, 'update'])->name('monthly.update');
+    Route::post('monthly/mails/{mail}/again', [MonthlyController::class, 'again'])->whereNumber('mail')->middleware('throttle:60,1')->name('monthly.again');
     Route::get('family', [FamilyController::class, 'edit'])->name('family');
     Route::put('family', [FamilyController::class, 'update'])->name('family.update');
     Route::put('family/local', [FamilyController::class, 'local'])->name('family.local');

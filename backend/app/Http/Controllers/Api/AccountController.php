@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Services\CustomerTokens;
+use App\Services\Monthly\MonthlyOffer;
 use App\Support\BagLines;
+use App\Support\Email;
+use App\Support\MonthlyCode;
 use App\Support\Phone;
 use App\Support\Unfinished;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -22,7 +25,7 @@ class AccountController extends Controller
     /** bcrypt of a random string nobody knows: checked against when the mobile has no account, so both cases take as long. */
     private const DUMMY_HASH = '$2y$12$5vROe.lmgjQjoCKoMggSQeTgWm/Cv4Mbph17rLsubDTFxXFPposcO';
 
-    public function __construct(private CustomerTokens $tokens) {}
+    public function __construct(private CustomerTokens $tokens, private MonthlyOffer $monthly) {}
 
     public function register(Request $request): JsonResponse
     {
@@ -40,6 +43,13 @@ class AccountController extends Controller
         if (! $this->passwordOk($password)) {
             $bad[] = 'password';
         }
+        // asked for (never required) only while «كود الخصم الشهري» is on: it is where the reminder goes
+        $typed = $request->input('email');
+        $wanted = filled($typed) && MonthlyCode::on() !== null;
+        $email = $wanted ? Email::clean($typed) : null;
+        if ($wanted && $email === null) {
+            $bad[] = 'email';
+        }
         if ($bad) {
             return response()->json(['error' => 'invalid', 'fields' => $bad], 422);
         }
@@ -48,7 +58,7 @@ class AccountController extends Controller
         }
 
         try {
-            $customer = Customer::create(['name' => $name, 'phone' => $phone, 'password' => $password, 'last_login_at' => now()]);
+            $customer = Customer::create(['name' => $name, 'phone' => $phone, 'password' => $password, 'last_login_at' => now()] + ($email ? ['email' => $email] : []));
         } catch (UniqueConstraintViolationException) {
             return response()->json(['error' => 'phone_taken'], 422);
         }
@@ -87,6 +97,37 @@ class AccountController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json($this->state($request->attributes->get('customer')), 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** «خصوماتي ومكافآتي» again, after an order or when the month has moved on. {"monthly": null} while it is off. */
+    public function monthly(Request $request): JsonResponse
+    {
+        return response()->json(['monthly' => $this->monthly->state($request->attributes->get('customer'))], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** The address the reminder goes to (empty takes it away), and whether it goes at all. Neither changes who gets the discount. */
+    public function reminder(Request $request): JsonResponse
+    {
+        if (MonthlyCode::on() === null) {
+            return response()->json(['monthly' => null]);
+        }
+        $customer = $request->attributes->get('customer');
+        $change = [];
+        if ($request->has('email')) {
+            $email = Email::clean($request->input('email'));
+            if ($email === null && filled($request->input('email'))) {
+                return response()->json(['error' => 'invalid', 'fields' => ['email']], 422);
+            }
+            $change['email'] = $email;
+        }
+        if ($request->has('reminder')) {
+            $change['reminder_off_at'] = $request->boolean('reminder') ? null : ($customer->reminder_off_at ?? now());
+        }
+        if ($change !== []) {
+            $customer->update($change);
+        }
+
+        return $this->monthly($request);
     }
 
     /** Replaces the favourites (product ids). */
@@ -146,7 +187,9 @@ class AccountController extends Controller
 
     private function state(Customer $customer): array
     {
-        return [
+        $monthly = $this->monthly->state($customer);
+
+        return ($monthly ? ['monthly' => $monthly] : []) + [
             'customer' => ['name' => $customer->name, 'first_name' => $customer->firstName(), 'phone' => $customer->phone],
             'favourites' => $customer->favourites ?? [],
             'bag' => $customer->bag ?? [],

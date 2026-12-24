@@ -155,11 +155,13 @@ final class Unfinished
     /**
      * No cron on this host: a visit that finds it due does this after its own answer (App\Http\Middleware\SweepUnfinished).
      * Tells the shop who went quiet, once each, and deletes what is too old to keep.
+     *
+     * @return bool whether this visit took the turn, so what else waits for one goes with it
      */
-    public static function sweep(): void
+    public static function sweep(): bool
     {
         if (! Cache::add(self::SWEEP, 1, self::SWEEP_SECONDS)) {
-            return;
+            return false;
         }
 
         UnfinishedForm::query()->where('typed_at', '<', now()->subDays(UnfinishedForm::KEEP_DAYS))->get()->each->delete();
@@ -177,6 +179,8 @@ final class Unfinished
         if ($quiet->isNotEmpty()) {
             app(OrderMailer::class)->unfinished($quiet);
         }
+
+        return true;
     }
 
     /** The key the store's browser made (assets/js/order.js), hashed. Null when it is missing or not one of ours. */
@@ -190,7 +194,7 @@ final class Unfinished
     private static function known(?string $phone, ?string $email): bool
     {
         return Order::query()->where(fn (Builder $q) => self::same($q, $phone, $email))->exists()
-            || ($phone !== null && Customer::query()->where('phone', $phone)->exists()); // accounts keep no email
+            || ($phone !== null && Customer::query()->where('phone', $phone)->exists()); // an account's email is only for its own reminder
     }
 
     private static function same(Builder $q, ?string $phone, ?string $email): void

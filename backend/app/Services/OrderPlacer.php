@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Family\FamilyOffers;
+use App\Services\Monthly\MonthlyOffer;
 use App\Support\DueDate;
 use App\Support\Email;
 use App\Support\MapLink;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderPlacer
 {
-    public function __construct(private FamilyOffers $family, private OrderMailer $mailer) {}
+    public function __construct(private FamilyOffers $family, private OrderMailer $mailer, private MonthlyOffer $monthly) {}
 
     public const PHOTO_PATTERN = '#^pending/[A-Za-z0-9]{40}\.(jpg|jpeg|png|webp)$#';
 
@@ -35,7 +36,7 @@ class OrderPlacer
      * One data shape for the public API and the admin form (admin passes $by and may add
      * customer.address, shipping_fee, discount and item unit_price).
      *
-     * @param array{client_ref?:?string, customer:array, items:array, shipping_fee?:int, discount?:int, family?:array{token:string, items_total:int, discount:int}} $data
+     * @param array{client_ref?:?string, customer:array, items:array, shipping_fee?:int, discount?:int, family?:array{token:string, items_total:int, discount:int}, monthly?:array{code:string, items_total:int, discount:int}} $data
      */
     public function place(array $data, OrderSource $source, ?User $by = null, ?Customer $customer = null): Order
     {
@@ -57,6 +58,10 @@ class OrderPlacer
             // the code's unique pair: another order used it a moment ago. Nothing was saved
             if (isset($data['family'])) {
                 throw FamilyOffers::refused();
+            }
+            // the same for the month's code: once an account and month, and the other order took it
+            if (isset($data['monthly'])) {
+                throw MonthlyOffer::refused();
             }
             throw $e;
         }
@@ -114,9 +119,13 @@ class OrderPlacer
             throw ValidationException::withMessages(['discount' => 'الخصم أكبر من إجمالي الطلب.']);
         }
 
+        if (! $isAdmin && isset($data['monthly'], $data['family'])) {
+            throw MonthlyOffer::refused(MonthlyOffer::ONE_CODE);
+        }
         // checked again here, inside the transaction that saves the order: what was shown in the bag may be gone by now
         $benefit = ! $isAdmin && isset($data['family']) ? $this->family->confirm($data['family'], $itemsTotal) : null;
         $familyDiscount = $benefit['amount'] ?? 0;
+        $month = ! $isAdmin && isset($data['monthly']) ? $this->monthly->confirm($data['monthly'], $itemsTotal, $account, $settings) : null;
 
         $wanted = ! empty($customer['wanted_date']) ? CarbonImmutable::parse($customer['wanted_date']) : null;
         $due = DueDate::compute($wanted, $maxLead, Today::date());
@@ -138,7 +147,9 @@ class OrderPlacer
             'shipping_fee' => $shipping,
             'discount' => $discount,
             'family_discount' => $familyDiscount,
-            'deposit_due' => Money::deposit($itemsTotal - $familyDiscount, (int) $settings->deposit_percent),
+            // named only when there is one, so an order still goes in while the new columns are on their way (docs/MONTHLY-CODE.md)
+            ...($month ? ['monthly_discount' => $month['amount'], 'monthly_code' => $month['code'], 'monthly_month' => $month['month']] : []),
+            'deposit_due' => Money::deposit($itemsTotal - $familyDiscount - ($month['amount'] ?? 0), (int) $settings->deposit_percent),
             'price_pending' => $pending,
             'notes' => $customer['notes'] ?? null,
         ]);
@@ -150,6 +161,9 @@ class OrderPlacer
 
         if ($benefit !== null) {
             $this->family->redeem($benefit, $order);
+        }
+        if ($month !== null) {
+            $this->monthly->redeem($month, $order);
         }
 
         $this->event($order, $isAdmin ? 'اتسجّل من اللوحة' : 'طلب من الموقع', $by);

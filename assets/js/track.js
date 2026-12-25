@@ -17,8 +17,10 @@
       hello: n => n ? `أهلاً يا ${n}` : "أهلاً", order: "طلب", status: "الحالة", due: "ميعاد التسليم المتوقع", items: "الطلب",
       pending: "السعر لسه هيتحدد وهنكلمك نأكده", monthly: m => `خصم شهر ${m}`, left: "المتبقي", zero: "مفيش متبقي، الطلب مدفوع", over: "مدفوع زيادة",
       done: "تم", now: "دلوقتي", todo: "لسه", steps: "مراحل الطلب", st: {
-        new: "جديد", deposit_paid: "العربون اتدفع", in_progress: "بيتعمل", ready: "جاهز", shipped: "اتشحن", delivered: "اتسلّم", cancelled: "اتلغى" },
-      cancelled: "الطلب ده اتلغى. لو ده مش مقصود كلّمنا على واتساب."
+        new: "جديد", deposit_paid: "العربون اتدفع", in_progress: "بيتعمل", ready: "جاهز", shipped: "اتشحن", delivered: "اتسلّم", cancelled: "اتلغى",
+        returned: "الطلب رجع لشركة الشحن", return_received: "المرتجع وصلنا" },
+      cancelled: "الطلب ده اتلغى. لو ده مش مقصود كلّمنا على واتساب.",
+      returned: "الطلب ده رجع. لو عندك أي سؤال كلّمنا على واتساب."
     },
     en: {
       title: "Track your order", lead: "Enter your order code and the mobile number you ordered with, and we'll show you where it is.",
@@ -31,10 +33,13 @@
       hello: n => n ? `Hello ${n}` : "Hello", order: "Order", status: "Status", due: "Expected delivery", items: "Your order",
       pending: "The price is still being set and we'll get in touch to confirm it", monthly: m => `${m} discount`, left: "Balance due", zero: "Nothing left to pay", over: "Paid in excess",
       done: "Done", now: "Now", todo: "Next", steps: "Order progress", st: {
-        new: "New", deposit_paid: "Deposit paid", in_progress: "Being made", ready: "Ready", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" },
-      cancelled: "This order was cancelled. If that wasn't expected, message us on WhatsApp."
+        new: "New", deposit_paid: "Deposit paid", in_progress: "Being made", ready: "Ready", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled",
+        returned: "Returned to the courier", return_received: "Return received" },
+      cancelled: "This order was cancelled. If that wasn't expected, message us on WhatsApp.",
+      returned: "This order was returned. If you have a question, message us on WhatsApp."
     }
   };
+  const ENDED = ["cancelled", "returned", "return_received"];   /* nothing comes after these, and nothing is left to pay */
   const t = () => T[L()];
 
   let result = null;   /* last successful API answer */
@@ -52,11 +57,11 @@
     const last = new Map();
     r.events.forEach(e => last.set(e.status, e.at));   /* the latest time each status was set */
     let steps = FLOW.slice();
-    if (r.status === "cancelled") steps = FLOW.filter(s => last.has(s)).concat("cancelled");
+    if (ENDED.includes(r.status)) steps = FLOW.filter(s => last.has(s)).concat(r.status === "return_received" && last.has("returned") ? "returned" : [], r.status);
     const cur = steps.indexOf(r.status);
     const tt = t();
     return `<ol class="tl" aria-label="${esc(tt.steps)}">` + steps.map((s, i) => {
-      const state = s === "cancelled" ? "cancel" : i < cur ? "done" : i === cur ? "now" : "todo";
+      const state = s === r.status && ENDED.includes(s) ? "cancel" : i < cur ? "done" : i === cur ? "now" : "todo";
       const word = state === "done" ? tt.done : state === "now" || state === "cancel" ? tt.now : tt.todo;
       const date = last.has(s) && state !== "todo" ? fmtDate(last.get(s)) : "";
       return `<li class="tl-${state}"${state === "now" || state === "cancel" ? ' aria-current="step"' : ""}>
@@ -92,11 +97,11 @@
         <div><dt>${esc(tt.status)}</dt><dd><span class="chip chip-${esc(r.status)}">${esc(status)}</span></dd></div>
         <div><dt>${esc(tt.due)}</dt><dd>${esc(fmtDate(r.due_date, true))}</dd></div>
       </dl>
-      ${r.status === "cancelled" ? `<p class="track-note">${esc(tt.cancelled)}</p>` : ""}
+      ${ENDED.includes(r.status) ? `<p class="track-note">${esc(r.status === "cancelled" ? tt.cancelled : tt.returned)}</p>` : ""}
       ${timeline(r)}
       <h3>${esc(tt.items)}</h3>
       <ul class="track-items">${r.items.map(i => `<li>${esc(L() === "en" && i.name_en ? i.name_en : i.name)}${i.qty > 1 ? ` <bdi>× ${esc(num(i.qty))}</bdi>` : ""}</li>`).join("")}</ul>
-      ${monthlyLine(r.monthly)}${balanceLine(r)}`;
+      ${monthlyLine(r.monthly)}${ENDED.includes(r.status) ? "" : balanceLine(r)}`;
     if (r.family) FL.loadFamily().then(f => { if (result === r) f.codes(box, r.family); }).catch(() => { /* the order itself is on the page */ });
   }
 

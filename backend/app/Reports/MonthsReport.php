@@ -2,7 +2,6 @@
 
 namespace App\Reports;
 
-use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Reports\Kit\Column;
 use App\Reports\Kit\Report;
@@ -75,7 +74,7 @@ final class MonthsReport
             ['label' => 'المبيعات', 'value' => $sum('sales'), 'type' => Column::MONEY],
             ['label' => 'الطلبات', 'value' => $sum('orders'), 'type' => Column::INT],
             ['label' => 'صافي الربح', 'value' => $profit === [] ? null : array_sum($profit), 'type' => Column::MONEY, 'tone' => array_sum($profit) < 0 ? 'bad' : 'good'],
-            ['label' => 'ملغي', 'value' => $sum('cancelled'), 'type' => Column::INT],
+            ['label' => 'ملغي ومرتجع', 'value' => $sum('cancelled'), 'type' => Column::INT],
             ['label' => 'أحسن شهر', 'value' => $best['month'] ?? null],
         ], [
             new Section('الشهور', [
@@ -83,7 +82,7 @@ final class MonthsReport
                 new Column('orders', 'الطلبات', Column::INT, 9, total: true),
                 new Column('sales', 'المبيعات', Column::MONEY, 13, total: true),
                 new Column('average', 'متوسط الطلب', Column::MONEY, 12),
-                new Column('cancelled', 'ملغي', Column::INT, 8, total: true),
+                new Column('cancelled', 'ملغي ومرتجع', Column::INT, 10, total: true),
                 new Column('profit', 'صافي الربح', Column::MONEY, 13, total: true),
                 new Column('before', 'نفس الشهر قبلها بسنة', Column::MONEY, 17, total: true),
                 new Column('change', 'الفرق', Column::PERCENT, 9),
@@ -92,7 +91,7 @@ final class MonthsReport
             'title' => 'المبيعات بالشهر (ج.م)',
             'points' => array_map(fn ($r) => ['label' => $r['short'], 'value' => $r['sales']], $rows),
         ], array_values(array_filter([
-            'المبيعات = إجمالي كل طلب سعره معروف ومش ملغي، بيوم تسجيله، والربح بنفس حساب صفحة «الأرباح».',
+            'المبيعات = إجمالي كل طلب سعره معروف ومش ملغي ولا مرتجع، بيوم تسجيله، والربح بنفس حساب صفحة «الأرباح».',
             $sum('pending') ? 'السعر لسه ماتحددش في '.Words::orders($sum('pending')).'، فمش داخل في الأرقام دي.' : null,
             $sum('missing') ? 'برّه الربح: '.Words::pieces($sum('missing')).' من غير تكلفة متسجّلة.' : null,
             $last->equalTo(Today::date()->startOfMonth()) ? 'الشهر الحالي لسه ماخلصش، والفرق بيقارنه بالشهر كله من السنة اللي قبلها.' : null,
@@ -103,7 +102,7 @@ final class MonthsReport
     private static function add(array &$m, Order $o): void
     {
         if (! $o->isSale()) {
-            $m[$o->status === OrderStatus::Cancelled ? 'cancelled' : 'pending']++;
+            $m[$o->status->dead() ? 'cancelled' : 'pending']++;
 
             return;
         }

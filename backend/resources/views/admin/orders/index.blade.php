@@ -12,7 +12,7 @@
 <div class="page-head">
   <div><h1>الطلبات</h1><p class="lede">{{ Fmt::num($orders->total()) }} طلب{{ $filtered ? ' بالشروط دي' : '' }}</p></div>
   <div class="actions">@if ($hasAny)@include('admin.partials.report-panel', ['action' => '/admin/reports/orders', 'title' => 'تقرير الطلبات',
-    'filters' => Arr::only($f, ['q', 'status', 'source', 'due', 'price']), 'lines' => \App\Reports\OrdersReport::filterLines($f), 'period' => $f['created'] ?: null])@endif<a class="btn btn--primary" href="{{ url('/admin/orders/create') }}">+ سجّل طلب</a></div>
+    'filters' => Arr::only($f, ['q', 'status', 'source', 'due', 'price']), 'lines' => \App\Reports\OrdersReport::filterLines($f), 'period' => $f['created'] ?: null])@endif<a class="btn" href="{{ url('/admin/orders/deleted') }}">المحذوفة</a><a class="btn btn--primary" href="{{ url('/admin/orders/create') }}">+ سجّل طلب</a></div>
 </div>
 
 <form class="card card--plain filters" method="get" action="{{ url('/admin/orders') }}" role="search">

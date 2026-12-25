@@ -133,14 +133,19 @@ class DailyReportsTest extends TestCase
         Payment::create(['order_id' => $o->id, 'amount' => 50, 'kind' => 'refund', 'method' => 'كاش', 'paid_at' => '2026-12-05']);
         $this->sold('2026-12-02', 'cancelled', null);
         $this->sold('2026-12-02', 'delivered');
-        $this->sold('2026-12-02', 'new');
+        $this->sold('2026-12-02', 'collected');
         $this->sold('2026-11-02', 'cancelled');
+        $back = $this->sold('2026-12-03', 'returned', 200, paid: 200);
+        $this->event($back, 'collected', '2026-12-08 10:00');
+        $this->event($back, 'returned', '2026-12-09 10:00', 'العميلة رجّعته');
+        $this->sold('2026-12-03', 'return_received', 100);
 
         $report = CancelledReport::make(Period::of('month'));
-        $this->assertSame(['ملغي' => 2, 'نسبتهم من الطلبات' => 50.0, 'قيمتهم' => 300, 'مدفوع ولسه مارجعش' => 100], self::figures($report));
+        $this->assertSame(['ملغي' => 2, 'مرتجع' => 2, 'نسبتهم من الطلبات' => 66.7, 'قيمتهم' => 600, 'مدفوع ولسه مارجعش' => 300], self::figures($report));
         $rows = array_column(self::rows($report), null, 'code');
         $this->assertSame(['العميلة غيّرت رأيها', '2026-12-04', 100], [$rows['FL-0001']['why'], $rows['FL-0001']['at']->toDateString(), $rows['FL-0001']['paid']]);
         $this->assertSame([null, null], [$rows['FL-0002']['total'], $rows['FL-0002']['at']]);
+        $this->assertSame(['مرتجع لشركة الشحن', 'العميلة رجّعته', '2026-12-09'], [$rows[$back->code]['status'], $rows[$back->code]['why'], $rows[$back->code]['at']->toDateString()]);
         $this->assertSame(self::figures(OrdersReport::make(Period::of('month'), []))['الملغي'], self::figures($report)['ملغي']);
     }
 

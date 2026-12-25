@@ -165,7 +165,7 @@
       aOut: "اخرج من حسابي", aOutDone: "خرجت من حسابك. مفضّلتك وشنطتك محفوظين فيه.", aGone: "خرجت من حسابك على الجهاز ده. ادخل تاني.",
       aNudge: "سجّل علشان تلاقيها على أي جهاز.", aNudgeGo: "اعمل حساب", aNudgeIn: "عندي حساب", aBtnIn: n => `حسابي: ${n}`,
       aOrderAcct: n => `الطلب هيتسجّل في حسابك باسم ${n}.`, aOrderMade: "عملنالك حساب، وطلبك هيظهر في «طلباتي» 🤍", aOrderTaken: "الرقم ده عليه حساب قبل كده، فالطلب اتبعت من غير ما يدخل فيه. ادخل حسابك وضيفه بكوده.", aOrderNoAcct: "ماقدرناش نعمل حسابك دلوقتي، بس طلبك اتبعت عادي.",
-      aSt: { new: "جديد", deposit_paid: "العربون اتدفع", in_progress: "بيتعمل", ready: "جاهز", shipped: "اتشحن", delivered: "اتسلّم", cancelled: "اتلغى" },
+      aSt: { new: "جديد", deposit_paid: "العربون اتدفع", in_progress: "بيتعمل", ready: "جاهز", shipped: "اتشحن", delivered: "اتسلّم", cancelled: "اتلغى", returned: "رجع", return_received: "المرتجع وصلنا" },
       faq: [
         ["الورد بيدبل؟", "الشنيل والكروشيه مش بيدبلوا زي الورد الطبيعي. وللحفاظ عليهم، خليهم بعيد عن المية والشمس المباشرة.", "flowers"],
         ["أقدر أغيّر الألوان؟", "أيوه، كل منتج بيتعمل بالطلب فتقدر تختار الألوان وكلام الكارت، وبنأكد التفاصيل معاك على واتساب.", "flowers"],
@@ -200,7 +200,7 @@
       aOut: "Sign out", aOutDone: "You're signed out. Your favourites and bag are kept in your account.", aGone: "You were signed out on this device. Please sign in again.",
       aNudge: "Sign up to find them on any device.", aNudgeGo: "Create an account", aNudgeIn: "I have an account", aBtnIn: n => `My account: ${n}`,
       aOrderAcct: n => `This order will be saved to your account (${n}).`, aOrderMade: "We created your account, and your order is under “My orders” 🤍", aOrderTaken: "This number already has an account, so the order went without joining it. Sign in and add it with its code.", aOrderNoAcct: "We couldn't create your account right now, but your order went through.",
-      aSt: { new: "New", deposit_paid: "Deposit paid", in_progress: "Being made", ready: "Ready", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" },
+      aSt: { new: "New", deposit_paid: "Deposit paid", in_progress: "Being made", ready: "Ready", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned", return_received: "Return received" },
       faq: [
         ["Do the flowers wilt?", "Chenille and crochet don't wilt like fresh flowers. To look after them, keep them away from water and direct sun.", "flowers"],
         ["Can I change the colours?", "Yes. Everything is made to order, so you choose the colours and the card, and we confirm the details with you on WhatsApp.", "flowers"],

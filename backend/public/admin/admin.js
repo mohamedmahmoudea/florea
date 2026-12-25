@@ -415,6 +415,12 @@
       var b = e.target.closest && e.target.closest("[data-confirm]");
       if (b && !window.confirm(b.getAttribute("data-confirm"))) { e.preventDefault(); e.stopPropagation(); }
     }, true);
+    // a page's plain window: [data-open-dlg="its id"] opens it, [data-close] inside it closes it
+    document.querySelectorAll("[data-open-dlg]").forEach(function (b) {
+      var dlg = document.getElementById(b.dataset.openDlg);
+      b.addEventListener("click", function () { dlg.showModal(); var h = dlg.querySelector("h2[tabindex]"); if (h) h.focus(); });
+      dlg.addEventListener("click", function (e) { if (e.target.closest("[data-close]")) dlg.close(); });
+    });
     var more = document.querySelector("[data-needs-more]"); // «محتاج منك» on a phone: the rest of the list
     if (more) more.addEventListener("click", function () { document.querySelector("[data-needs]").classList.add("is-open"); more.remove(); });
     document.querySelectorAll("[data-bell]").forEach(bell);

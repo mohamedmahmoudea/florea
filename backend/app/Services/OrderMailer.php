@@ -43,7 +43,7 @@ class OrderMailer
         if ($key = ShopMails::forStatus($to)) {
             $this->later($order->id, $key);
         }
-        if ($to === OrderStatus::Cancelled) {
+        if ($to === OrderStatus::Cancelled || $to === OrderStatus::Returned) {
             $this->later($order->id, 'admin_cancelled');
         }
     }

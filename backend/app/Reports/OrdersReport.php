@@ -24,7 +24,7 @@ final class OrdersReport
             $period->apply($q);
         });
 
-        $sums = array_fill_keys(['count', 'sales', 'sale_orders', 'paid', 'cancelled', 'cancelled_total', 'cancelled_paid', 'pending', 'remaining', 'overpaid'], 0);
+        $sums = array_fill_keys(['count', 'sales', 'sale_orders', 'paid', 'cancelled', 'returned', 'dead_total', 'dead_paid', 'pending', 'remaining', 'overpaid'], 0);
         $buckets = array_fill_keys(array_keys($period->buckets()), 0);
         $byStatus = [];
         foreach ($query()->lazyById(500, 'orders.id', 'id') as $o) {
@@ -35,10 +35,10 @@ final class OrdersReport
             $s ??= ['count' => 0, 'total' => 0, 'paid' => 0, 'remaining' => 0];
             $s['count']++;
             $s['paid'] += $paid;
-            if ($o->status === OrderStatus::Cancelled) {
-                $sums['cancelled']++;
-                $sums['cancelled_paid'] += $paid;
-                $sums['cancelled_total'] += $o->price_pending ? 0 : $o->total();
+            if ($o->status->dead()) {
+                $sums[$o->status === OrderStatus::Cancelled ? 'cancelled' : 'returned']++;
+                $sums['dead_paid'] += $paid;
+                $sums['dead_total'] += $o->price_pending ? 0 : $o->total();
             } elseif ($o->price_pending) {
                 $sums['pending']++;
             }
@@ -56,12 +56,12 @@ final class OrdersReport
 
         $brand = Brand::current();
         $labels = $period->buckets();
-        $notes = ['المبيعات = إجمالي كل طلب (المنتجات + الشحن − الخصم) لكل طلب سعره معروف ومش ملغي. نفس حساب «مبيعات الشهر» في صفحة النهارده.', 'المدفوع = العربون والدفعات ناقص اللي رجع للعميل.'];
+        $notes = ['المبيعات = إجمالي كل طلب (المنتجات + الشحن − الخصم) لكل طلب سعره معروف ومش ملغي ولا مرتجع. نفس حساب «مبيعات الشهر» في صفحة النهارده.', 'المدفوع = العربون والدفعات ناقص اللي رجع للعميل.'];
         if ($sums['pending']) {
             $notes[] = 'السعر لسه ماتحددش في '.Words::orders($sums['pending']).'، فمش داخل في المبيعات ولا في الباقي.';
         }
-        if ($sums['cancelled']) {
-            $notes[] = 'الطلب الملغي ظاهر في الجدول من غير إجمالي ولا باقي، ومش محسوب في المبيعات.'.($sums['cancelled_paid'] ? ' اللي اتدفع على الملغي ولسه مارجعش: '.$brand->money($sums['cancelled_paid']).'.' : '');
+        if ($sums['cancelled'] || $sums['returned']) {
+            $notes[] = 'الطلب الملغي أو المرتجع ظاهر في الجدول من غير إجمالي ولا باقي، ومش محسوب في المبيعات.'.($sums['dead_paid'] ? ' اللي اتدفع عليهم ولسه مارجعش: '.$brand->money($sums['dead_paid']).'.' : '');
         }
         if ($sums['overpaid']) {
             $notes[] = 'فيه عملاء دفعوا أكتر من إجمالي الطلب، بزيادة '.$brand->money($sums['overpaid']).' على بعض.';
@@ -69,11 +69,13 @@ final class OrdersReport
 
         return new Report('orders', 'تقرير الطلبات', $period->label(), [
             ['label' => 'عدد الطلبات', 'value' => $sums['count'], 'type' => Column::INT],
-            ['label' => 'المبيعات', 'value' => $sums['sales'], 'type' => Column::MONEY, 'tone' => 'good', 'hint' => 'من غير الملغي واللي سعره لسه هيتحدد'],
+            ['label' => 'المبيعات', 'value' => $sums['sales'], 'type' => Column::MONEY, 'tone' => 'good', 'hint' => 'من غير الملغي والمرتجع واللي سعره لسه هيتحدد'],
             ['label' => 'متوسط الطلب', 'value' => $sums['sale_orders'] ? (int) round($sums['sales'] / $sums['sale_orders']) : null, 'type' => Column::MONEY],
             ['label' => 'المدفوع', 'value' => $sums['paid'], 'type' => Column::MONEY],
             ['label' => 'الباقي على العملاء', 'value' => $sums['remaining'], 'type' => Column::MONEY],
-            ['label' => 'الملغي', 'value' => $sums['cancelled'], 'type' => Column::INT, 'hint' => $sums['cancelled_total'] ? 'كان إجماليه '.$brand->money($sums['cancelled_total']) : null],
+            ['label' => 'الملغي', 'value' => $sums['cancelled'], 'type' => Column::INT, 'hint' => implode('، ', array_filter([
+                $sums['returned'] ? 'والمرتجع '.$sums['returned'] : null, $sums['dead_total'] ? 'كان إجماليهم '.$brand->money($sums['dead_total']) : null,
+            ])) ?: null],
         ], [
             new Section('الطلبات', [
                 new Column('code', 'الكود', Column::CODE, 12),
@@ -127,7 +129,7 @@ final class OrdersReport
             'governorate' => $o->governorate,
             'status' => $o->status->label(),
             'payment' => match (true) {
-                $o->status !== OrderStatus::Cancelled && $o->price_pending => 'السعر لسه',
+                ! $o->status->dead() && $o->price_pending => 'السعر لسه',
                 $paid <= 0 => 'مادفعش',
                 $sale && $o->balance() <= 0 => 'مدفوع كله',
                 default => 'دفع جزء',
@@ -155,8 +157,8 @@ final class OrdersReport
         $rows = [];
         foreach (OrderStatus::cases() as $status) {
             if ($s = $byStatus[$status->value] ?? null) {
-                $cancelled = $status === OrderStatus::Cancelled;
-                $rows[] = ['status' => $status->label(), 'total' => $cancelled ? null : $s['total'], 'remaining' => $cancelled ? null : $s['remaining']] + $s;
+                $dead = $status->dead();
+                $rows[] = ['status' => $status->label(), 'total' => $dead ? null : $s['total'], 'remaining' => $dead ? null : $s['remaining']] + $s;
             }
         }
 

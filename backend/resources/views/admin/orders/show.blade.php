@@ -23,6 +23,16 @@
       @csrf <input type="hidden" name="status" value="{{ $next->value }}">
       <button type="submit" class="btn btn--primary btn--block">انقله لـ «{{ $next->label() }}»</button>
     </form>
+    @if ($next === OrderStatus::Collected)<p class="hint">{{ $order->price_pending ? 'حدد سعر الطلب الأول، وبعدها سجّل إنه اتحصّل.' : ($order->balance() > 0 ? 'لما فلوس الطلب توصلك من شركة الشحن. الباقي '.Fmt::money($order->balance()).' هيتسجّل دفعة لوحده.' : 'الطلب مدفوع بالكامل، فمش هيتسجّل عليه دفعة جديدة.') }}</p>@endif
+  @endif
+  @if ($order->status->canReturn())
+    <form method="post" action="{{ url('/admin/orders/'.$order->id.'/status') }}" data-ajax>
+      @csrf <input type="hidden" name="status" value="{{ OrderStatus::Returned->value }}">
+      <button type="submit" class="btn btn--danger btn--block">مرتجع</button>
+    </form>
+    <p class="hint">لو الطلب رجع، حتى بعد التسليم والتحصيل. هيخرج من المبيعات والأرباح{{ $order->paid > 0 ? '، والمدفوع هيفضل متسجّل لحد ما تسجّل «استرجاع»' : '' }}.</p>
+  @elseif ($order->status->dead() && $order->paid > 0)
+    <p class="hint">داخل من الطلب ده {{ Fmt::money((int) $order->paid) }}. لو رجّعتهم للعميل، سجّلهم «استرجاع» من «سجّل دفعة».</p>
   @endif
   <form method="post" action="{{ url('/admin/orders/'.$order->id.'/status') }}" data-ajax class="status-any">
     @csrf
@@ -133,4 +143,7 @@
     @endforeach
   </ol>
 </section>
+
+<div class="actions"><button type="button" class="btn btn--danger" data-open-dlg="delete-dlg">حذف الطلب</button></div>
+@include('admin.orders.partials.delete-dialog')
 @endsection

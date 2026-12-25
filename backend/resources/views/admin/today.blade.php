@@ -7,7 +7,7 @@
         ['طلبات جديدة', Fmt::num($cards['new_today']), 'اتعملت النهارده', url('/admin/orders?created=today')],
         ['لازم يخلصوا الأسبوع ده', Fmt::num($cards['due_week']), 'والمتأخر داخل فيهم', url('/admin/orders?due=week')],
         ['جاهزين', Fmt::num($cards['ready']), 'مستنيين يتشحنوا', url('/admin/orders?status=ready')],
-        ['مبيعات الشهر', Fmt::money($cards['month_sales']), 'من غير الملغي واللي سعره لسه هيتحدد', url('/admin/orders?created=month')],
+        ['مبيعات الشهر', Fmt::money($cards['month_sales']), 'من غير الملغي والمرتجع واللي سعره لسه هيتحدد', url('/admin/orders?created=month')],
     ];
 @endphp
 <div class="page-head">

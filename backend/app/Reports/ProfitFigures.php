@@ -11,7 +11,7 @@ use App\Support\OrderFilters;
 /**
  * The shop's profit, worked out in one place for the «الأرباح» page and its PDF and Excel files.
  *
- * - The orders are the ones behind «مبيعات الشهر» (OrderFilters::sales): not cancelled, price known, by the day they were placed.
+ * - The orders are the ones behind «مبيعات الشهر» (OrderFilters::sales): not cancelled or returned, price known, by the day they were placed.
  * - Net profit = the pieces' price − the order's discounts − the pieces' cost. Shipping goes to the courier, so it is in neither side.
  * - The cost is the copy kept on the order item. A piece without one is left out whole (its price and its share of the discount too),
  *   and is counted in `missing`, so the profit is never a guess.
@@ -73,7 +73,7 @@ final class ProfitFigures
     {
         $t = $this->totals;
         $notes = [
-            'صافي الربح = سعر القطع − الخصم − التكلفة، لكل طلب مش ملغي وسعره معروف، بيوم تسجيل الطلب. الشحن مش داخل في الحساب لأنه بيروح لشركة الشحن.',
+            'صافي الربح = سعر القطع − الخصم − التكلفة، لكل طلب مش ملغي ولا مرتجع وسعره معروف، بيوم تسجيل الطلب. الشحن مش داخل في الحساب لأنه بيروح لشركة الشحن.',
             'التكلفة هي اللي كانت متسجّلة على المنتج وقت الطلب (أو اللي كتبتها على البند نفسه)، فتغييرها بعد كده مابيغيّرش ربح قديم.',
         ];
         if ($t['missing']) {

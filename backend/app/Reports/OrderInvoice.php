@@ -63,9 +63,10 @@ final class OrderInvoice
             ])->all(),
             'sums' => $sums,
             'words' => ['item' => 'المنتج', 'qty' => 'الكمية', 'price' => 'السعر', 'total' => 'الإجمالي'],
-            'thanks' => $order->status === OrderStatus::Cancelled ? null : 'شكرًا إنك اخترت فلوريا، ومبروك عليك الهدية.',
+            'thanks' => $order->status->dead() ? null : 'شكرًا إنك اخترت فلوريا، ومبروك عليك الهدية.',
             'note' => match (true) {
                 $order->status === OrderStatus::Cancelled => 'الطلب ده اتلغى.',
+                $order->status->dead() => 'الطلب ده رجع.',
                 ! $known => 'سعر الهدية المخصوصة لسه هيتأكد، والإجمالي بيتحدد بعدها.',
                 default => null,
             },

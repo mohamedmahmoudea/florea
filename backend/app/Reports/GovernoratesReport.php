@@ -38,7 +38,7 @@ final class GovernoratesReport
         return new Report('governorates', 'المبيعات بالمحافظة', $period->label(), [
             ['label' => 'المحافظات', 'value' => count($rows), 'type' => Column::INT, 'hint' => 'اللي طلبت في الفترة دي'],
             ['label' => 'الطلبات', 'value' => (int) $found->sum('orders'), 'type' => Column::INT],
-            ['label' => 'المبيعات', 'value' => $sales, 'type' => Column::MONEY, 'tone' => 'good', 'hint' => 'من غير الملغي واللي سعره لسه هيتحدد'],
+            ['label' => 'المبيعات', 'value' => $sales, 'type' => Column::MONEY, 'tone' => 'good', 'hint' => 'من غير الملغي والمرتجع واللي سعره لسه هيتحدد'],
             ['label' => 'أعلى محافظة', 'value' => $first['governorate'] ?? null, 'hint' => $first && $first['share'] !== null ? $first['share'].'% من المبيعات' : null],
         ], [
             new Section('المبيعات بالمحافظة', [
@@ -49,6 +49,6 @@ final class GovernoratesReport
                 new Column('share', 'من المبيعات', Column::PERCENT, 14),
                 new Column('average', 'متوسط الطلب', Column::MONEY, 15),
             ], $rows),
-        ], [], null, ['المبيعات = إجمالي كل طلب (المنتجات + الشحن − الخصم) لكل طلب سعره معروف ومش ملغي. نفس حساب تقرير الطلبات.']);
+        ], [], null, ['المبيعات = إجمالي كل طلب (المنتجات + الشحن − الخصم) لكل طلب سعره معروف ومش ملغي ولا مرتجع. نفس حساب تقرير الطلبات.']);
     }
 }

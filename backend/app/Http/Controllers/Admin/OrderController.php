@@ -65,7 +65,7 @@ class OrderController extends Controller
         $first = trim(explode(' ', trim($order->customer_name))[0] ?? '');
         $wa = null;
         if (preg_match('/^01[0125]\d{8}$/', $order->phone)) {
-            $text = 'أهلاً '.$first.'، بخصوص طلبك '.$order->code.' من فلوريا: حالته دلوقتي «'.$order->status->label().'».';
+            $text = 'أهلاً '.$first.'، بخصوص طلبك '.$order->code.' من فلوريا: حالته دلوقتي «'.$order->status->forCustomer()->label().'».';
             $wa = 'https://wa.me/'.Phone::whatsapp($order->phone).'?text='.rawurlencode($text);
         }
 

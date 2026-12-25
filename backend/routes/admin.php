@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\MonthlyController;
 use App\Http\Controllers\Admin\MoreController;
 use App\Http\Controllers\Admin\NoticeController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\OrderDeleteController;
 use App\Http\Controllers\Admin\OrderItemController;
 use App\Http\Controllers\Admin\OrderPhotoController;
 use App\Http\Controllers\Admin\OrderStatusController;
@@ -77,6 +78,8 @@ Route::middleware(['auth', NoIndex::class, RefreshFamily::class])->group(functio
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/create', [OrderController::class, 'create'])->name('orders.create');
     Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::get('orders/deleted', [OrderDeleteController::class, 'index'])->name('orders.deleted');
+    Route::delete('orders/{order}', [OrderDeleteController::class, 'destroy'])->whereNumber('order')->name('orders.destroy');
     Route::get('orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::patch('orders/{order}', [OrderController::class, 'update'])->whereNumber('order')->name('orders.update');
     Route::post('orders/{order}/items', [OrderItemController::class, 'store'])->whereNumber('order')->name('orders.items.store');

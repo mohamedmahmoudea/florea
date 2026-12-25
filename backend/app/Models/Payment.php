@@ -14,7 +14,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'int', 'paid_at' => 'date'];
+        return ['amount' => 'int', 'paid_at' => 'date', 'by_collect' => 'bool'];
     }
 
     public function order(): BelongsTo

@@ -27,7 +27,7 @@ final class ShopMails
         'monthly_last' => ['label' => 'آخر يوم في كود الشهر', 'when' => 'بيروح في آخر يوم من الشهر للي لسه ما استخدمش الكود.', 'default' => false, 'monthly' => 'last'],
         'admin_new_order' => ['label' => 'طلب جديد', 'when' => 'بيروح ليك إنت أول ما ييجي طلب من الموقع، وفيه بيانات العميل وزرار يفتح الطلب.', 'default' => true, 'admin' => true],
         'admin_unfinished' => ['label' => 'حد ما كمّلش', 'when' => 'لما حد يكتب رقمه أو إيميله في الطلب أو الحساب الجديد ويقف نص ساعة. اللي وقفوا مع بعض في ميل واحد.', 'default' => false, 'admin' => true],
-        'admin_cancelled' => ['label' => 'طلب اتلغى', 'when' => 'لما طلب يبقى «اتلغى»، وفيه بيانات العميل واللي كان طالبه.', 'default' => false, 'admin' => true],
+        'admin_cancelled' => ['label' => 'طلب اتلغى أو رجع', 'when' => 'لما طلب يبقى «اتلغى» أو «مرتجع لشركة الشحن»، وفيه بيانات العميل واللي كان طالبه.', 'default' => false, 'admin' => true],
     ];
 
     public static function has(string $key): bool

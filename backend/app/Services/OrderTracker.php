@@ -38,13 +38,14 @@ class OrderTracker
             'first_name' => $parts[0] ?? '',
             // the time each status was reached: a later note under the same status (colours, deposit) isn't a new step for the customer
             'events' => $order->events->filter(function ($e) use (&$last) {
-                $step = $e->status->value !== $last;
-                $last = $e->status->value;
+                $status = $e->status->forCustomer();
+                $step = $status !== $last;
+                $last = $status;
 
                 return $step;
             })->map(fn ($e) => [
-                'status' => $e->status->value,
-                'label' => $e->status->label(),
+                'status' => $e->status->forCustomer()->value,
+                'label' => $e->status->forCustomer()->label(),
                 'at' => $e->at->timezone(config('app.timezone'))->toIso8601String(),
             ])->values()->all(),
         ];
@@ -71,8 +72,8 @@ class OrderTracker
     {
         return [
             'code' => $order->code,
-            'status' => $order->status->value,
-            'status_label' => $order->status->label(),
+            'status' => $order->status->forCustomer()->value,
+            'status_label' => $order->status->forCustomer()->label(),
             'due_date' => $order->due_date->toDateString(),
             'price_pending' => (bool) $order->price_pending,
             'balance' => $order->price_pending ? null : $order->balance(),

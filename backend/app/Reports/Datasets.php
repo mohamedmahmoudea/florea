@@ -36,7 +36,7 @@ final class Datasets
         'governorates' => ['group' => 'sales', 'label' => 'المبيعات بالمحافظة', 'about' => 'طلبات ومبيعات كل محافظة ونسبتها', 'unit' => ['محافظة واحدة', 'محافظتين', 'محافظات', 'محافظة']],
         'profit' => ['group' => 'sales', 'label' => 'الأرباح', 'about' => 'المبيعات والخصم والتكلفة وصافي الربح', 'unit' => ['سطر واحد', 'سطرين', 'سطور', 'سطر']],
         'months' => ['group' => 'sales', 'label' => 'ملخص السنة بالشهور', 'about' => 'كل شهور السنة: الطلبات والمبيعات والفرق عن السنة اللي قبلها', 'unit' => ['شهر واحد', 'شهرين', 'شهور', 'شهر']],
-        'cancelled' => ['group' => 'sales', 'label' => 'الملغي', 'about' => 'الطلبات اللي اتلغت، والمكتوب عنها، واللي لسه مارجعش من فلوسها', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب']],
+        'cancelled' => ['group' => 'sales', 'label' => 'الملغي والمرتجع', 'about' => 'الطلبات اللي اتلغت أو رجعت، والمكتوب عنها، واللي لسه مارجعش من فلوسها', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب']],
         'products' => ['group' => 'products', 'label' => 'المنتجات', 'about' => 'كل منتج اتباع منه كام وجاب كام', 'unit' => ['منتج واحد', 'منتجين', 'منتجات', 'منتج']],
         'prices' => ['group' => 'products', 'label' => 'قائمة الأسعار', 'about' => 'السعر وبعد الخصم والتكلفة والهامش، ظاهر ولا مخفي', 'unit' => ['منتج واحد', 'منتجين', 'منتجات', 'منتج'], 'period' => false],
         'categories' => ['group' => 'products', 'label' => 'الفئات', 'about' => 'منتجات كل فئة ومبيعاتها', 'unit' => ['فئة واحدة', 'فئتين', 'فئات', 'فئة']],
@@ -98,12 +98,12 @@ final class Datasets
             // a row for each day (or month) that sold
             'profit' => (int) tap($orders(), OrderFilters::sales(...))->toBase()->selectRaw('COUNT(DISTINCT SUBSTR(created_at, 1, '.($period->byMonth() ? 7 : 10).')) as n')->value('n'),
             'months' => MonthsReport::count($period),
-            'cancelled' => $orders()->where('status', OrderStatus::Cancelled->value)->count(),
+            'cancelled' => $orders()->whereIn('status', OrderStatus::DEAD)->count(),
             // a deleted product that sold in the period is still listed
             'products' => Product::withTrashed()->where(fn ($q) => $q->whereNull('deleted_at')->orWhereIn('id', $lines()->whereNotNull('order_items.product_id')->select('order_items.product_id')))->count(),
             'prices' => Product::query()->count(),
             'categories' => Category::query()->count() + ($lines()->whereNull('order_items.product_id')->exists() ? 1 : 0), // the custom gifts have a row of their own
-            'customers' => $orders()->where('status', '!=', 'cancelled')->distinct()->count('phone'),
+            'customers' => $orders()->whereNotIn('status', OrderStatus::DEAD)->distinct()->count('phone'),
             'accounts' => Customer::query()->count(),
             'unfinished' => UnfinishedForm::query()->visible()->count(),
             'monthly-used' => MonthlyUsedReport::query($period)->count(),
@@ -130,7 +130,7 @@ final class Datasets
 
         return new Report('all-data', 'كل البيانات', $period->label(), $figures, $sections, [], null, [
             'كل رقم فوق هو عدد صفوف الورقة بتاعته. «تجهيز الطلبات» و«كشف الشحن والتحصيل» و«قائمة الأسعار» و«حسابات الموقع» و«ما كمّلوش» كاملين دايمًا، و«ملخص السنة بالشهور» للسنة كلها، والباقي في الفترة المكتوبة فوق.',
-            'المبيعات = كل طلب مش ملغي وسعره معروف، بيوم تسجيله. والمدفوعات بيوم الدفع.',
+            'المبيعات = كل طلب مش ملغي ولا مرتجع وسعره معروف، بيوم تسجيله. والمدفوعات بيوم الدفع.',
             'الملف فيه بيانات العملاء وتكلفة المنتجات، فخليه معاك إنت.',
         ]);
     }

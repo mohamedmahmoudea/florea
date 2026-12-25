@@ -105,8 +105,8 @@ class FamilyOffers
         }
         $order = Order::withMoney()->findOrFail($orderId);
         // Floréa takes a deposit, so its "delivered" is the confirmed deposit, or any step after it
-        $confirmed = ! in_array($order->status, [OrderStatus::New, OrderStatus::Cancelled], true);
-        if ($order->status === OrderStatus::Cancelled || ($event === 'delivered' && ! $confirmed)) {
+        $confirmed = $order->status !== OrderStatus::New;
+        if ($order->status->dead() || ($event === 'delivered' && ! $confirmed)) {
             return;
         }
         $spent = (int) $order->items_total - (int) $order->discount - $order->offCode();
@@ -138,7 +138,7 @@ class FamilyOffers
     public function codesOf(Order $order): array
     {
         $codes = FamilyCode::query()->where('order_id', $order->id)->where('expires_at', '>=', CarbonImmutable::now())->orderBy('id')->get();
-        $s = $codes->isEmpty() || $order->status === OrderStatus::Cancelled ? null : $this->snapshot->current();
+        $s = $codes->isEmpty() || $order->status->dead() ? null : $this->snapshot->current();
         if ($s === null || ! $s['offers']['enabled']) {
             return [];
         }

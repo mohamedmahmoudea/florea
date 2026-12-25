@@ -21,6 +21,7 @@ final class Notices
         'unfinished' => 'حد ما كمّلش',
         'new_order' => 'طلب جديد',
         'cancelled' => 'طلب اتلغى',
+        'returned' => 'طلب رجع',
         'mail_failed' => 'ميل ما اتبعتش',
     ];
 
@@ -37,8 +38,8 @@ final class Notices
             }
         });
         Order::updated(function (Order $o) {
-            if ($o->wasChanged('status') && $o->status === OrderStatus::Cancelled) {
-                self::order('cancelled', $o, auth('web')->check());
+            if ($o->wasChanged('status') && in_array($o->status, [OrderStatus::Cancelled, OrderStatus::Returned], true)) {
+                self::order($o->status->value, $o, auth('web')->check());
             }
         });
         Order::deleted(fn (Order $o) => DB::afterCommit(fn () => rescue(fn () => StaffNotice::query()->where('subject', 'order:'.$o->id)->delete())));

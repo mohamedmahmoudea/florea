@@ -80,7 +80,7 @@ final class OrderMail extends Mailable
             'order_shipped' => "طلب {$o->code} اتشحن",
             'order_delivered' => "طلب {$o->code} اتسلّم",
             'order_cancelled' => "طلب {$o->code} اتلغى",
-            'admin_cancelled' => "طلب {$o->code} اتلغى · {$o->customer_name}",
+            'admin_cancelled' => "طلب {$o->code} ".($o->status === OrderStatus::Returned ? 'رجع' : 'اتلغى')." · {$o->customer_name}",
             default => "طلب جديد {$o->code}".($o->price_pending ? '' : ' · '.number_format($o->total()).' ج.م'),
         };
 
@@ -142,7 +142,7 @@ final class OrderMail extends Mailable
         $brand = Brand::current();
 
         return [
-            'heading' => $this->mailKey === 'admin_cancelled' ? 'طلب '.$o->code.' اتلغى' : 'طلب جديد '.$o->code,
+            'heading' => $this->mailKey === 'admin_cancelled' ? 'طلب '.$o->code.($o->status === OrderStatus::Returned ? ' رجع لشركة الشحن' : ' اتلغى') : 'طلب جديد '.$o->code,
             'lines' => [],
             'items' => $this->items(true),
             'facts' => array_values(array_filter([

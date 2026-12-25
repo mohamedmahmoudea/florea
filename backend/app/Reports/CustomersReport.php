@@ -2,6 +2,7 @@
 
 namespace App\Reports;
 
+use App\Enums\OrderStatus;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Reports\Kit\Column;
@@ -15,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «تقرير العملاء». A customer is a phone number, as on the customers page: whoever ordered in the period (cancelled orders do not
+ * «تقرير العملاء». A customer is a phone number, as on the customers page: whoever ordered in the period (cancelled and returned orders do not
  * count). With `accounts` it is the store accounts instead, all of them, with what each bought in the period.
  */
 final class CustomersReport
@@ -65,14 +66,14 @@ final class CustomersReport
             ]), 'الأكتر شراءً الأول. «آخر طلب» من كل طلباته، و«طلبات» و«اشترى بـ» في الفترة بس.'),
         ], trim($filters['q'] ?? '') !== '' ? [['بحث', '«'.trim($filters['q']).'»']] : [], null, [
             'العميل هو رقم التليفون: كل الطلبات اللي بنفس الرقم عميل واحد، والاسم من آخر طلب.',
-            'الطلب الملغي مش محسوب خالص، واللي سعره لسه ماتحددش محسوب في عدد الطلبات بس.',
+            'الطلب الملغي أو المرتجع مش محسوب خالص، واللي سعره لسه ماتحددش محسوب في عدد الطلبات بس.',
         ]);
     }
 
     /** One row per customer: the period's orders and money, and from all the orders ever the first, the last and how many. */
     private static function query(Period $period, string $q, bool $accounts): Builder
     {
-        $alive = fn () => Order::query()->where('orders.status', '!=', 'cancelled');
+        $alive = fn () => Order::query()->whereNotIn('orders.status', OrderStatus::DEAD);
 
         $money = $alive()->withMoney();
         $period->apply($money);

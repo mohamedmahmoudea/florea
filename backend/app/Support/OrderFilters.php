@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 class OrderFilters
 {
     /** Orders still on the "to deliver" side. */
-    public const CLOSED = ['delivered', 'cancelled'];
+    public const CLOSED = ['delivered', 'collected', ...OrderStatus::DEAD];
 
     public const DUE = ['week' => 'لازم يخلصوا الأسبوع ده', 'late' => 'ميعاد التسليم عدّى'];
 
@@ -63,41 +63,41 @@ class OrderFilters
         });
     }
 
-    /** Not delivered/cancelled and due within 7 days (overdue included). */
+    /** Not delivered/cancelled/returned and due within 7 days (overdue included). */
     public static function dueThisWeek(Builder $query): void
     {
         $query->whereNotIn('orders.status', self::CLOSED)
             ->whereDate('orders.due_date', '<=', Today::date()->addDays(7)->toDateString());
     }
 
-    /** Not delivered/cancelled and its day has passed: what the dashboard marks «متأخر». */
+    /** Not delivered/cancelled/returned and its day has passed: what the dashboard marks «متأخر». */
     public static function late(Builder $query): void
     {
         $query->whereNotIn('orders.status', self::CLOSED)->whereDate('orders.due_date', '<', Today::date()->toDateString());
     }
 
-    /** Not cancelled and still without a price. */
+    /** Not cancelled or returned, and still without a price. */
     public static function pricePending(Builder $query): void
     {
-        $query->where('orders.status', '!=', OrderStatus::Cancelled->value)->where('orders.price_pending', true);
+        $query->whereNotIn('orders.status', OrderStatus::DEAD)->where('orders.price_pending', true);
     }
 
-    /** Created today (Cairo day), not cancelled. */
+    /** Created today (Cairo day), not cancelled or returned. */
     public static function createdToday(Builder $query): void
     {
         $day = Today::date();
-        $query->where('orders.status', '!=', 'cancelled')
+        $query->whereNotIn('orders.status', OrderStatus::DEAD)
             ->where('orders.created_at', '>=', $day->startOfDay()->toDateTimeString())
             ->where('orders.created_at', '<=', $day->endOfDay()->toDateTimeString());
     }
 
-    /** What counts as a sale everywhere (the Today card, every report): not cancelled, and its price is known. */
+    /** What counts as a sale everywhere (the Today card, every report): not cancelled or returned, and its price is known. */
     public static function sales(Builder $query): void
     {
-        $query->where('orders.status', '!=', OrderStatus::Cancelled->value)->where('orders.price_pending', false);
+        $query->whereNotIn('orders.status', OrderStatus::DEAD)->where('orders.price_pending', false);
     }
 
-    /** Created this Cairo month, not cancelled, price known: what counts as the month's sales. */
+    /** Created this Cairo month, not cancelled or returned, price known: what counts as the month's sales. */
     public static function monthSales(Builder $query): void
     {
         $day = Today::date();

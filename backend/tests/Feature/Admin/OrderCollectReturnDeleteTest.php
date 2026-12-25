@@ -89,6 +89,10 @@ class OrderCollectReturnDeleteTest extends TestCase
         $this->assertSame([500, 680], [(int) $o->paid, $o->balance()]);
         $this->assertStringContainsString('اتشال باقي المبلغ', OrderEvent::where('status', 'delivered')->sole()->note);
 
+        // «مرتجع» marked by mistake after collecting, then put right: the money is still to come
+        $slip = $this->move($this->move($this->move($this->order('delivered'), 'collected'), 'returned'), 'delivered');
+        $this->assertSame([500, 680], [(int) $slip->paid, $slip->balance()]);
+
         $full = $this->order('delivered', paid: 1180);
         $this->move($full, 'collected');
         $this->assertSame(1180, (int) $this->move($full, 'delivered')->paid);

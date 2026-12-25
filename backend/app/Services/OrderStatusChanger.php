@@ -29,7 +29,7 @@ class OrderStatusChanger
                 return false;
             }
             $from = $locked->status;
-            $note = implode(' · ', array_filter([$note, $this->money($locked, $from, $to, $by)])) ?: null;
+            $note = implode(' · ', array_filter([$note, $this->money($locked, $to, $by)])) ?: null;
             $locked->update(['status' => $to]);
             OrderEvent::create([
                 'order_id' => $locked->id, 'status' => $to->value,
@@ -50,12 +50,12 @@ class OrderStatusChanger
 
     /**
      * «تم التحصيل» means the shop has all of the order's money, so what was still left is recorded as a payment. Stepping back out of
-     * it takes that payment away again. A return or a cancel after it keeps the payment: the money did come in, and giving it back is
+     * it, also by way of a return marked by mistake, takes that payment away again. A return or a cancel after it keeps the payment: the money did come in, and giving it back is
      * a refund the owner records.
      *
      * @return ?string what was done, for the order's history
      */
-    private function money(Order $order, OrderStatus $from, OrderStatus $to, ?User $by): ?string
+    private function money(Order $order, OrderStatus $to, ?User $by): ?string
     {
         if ($to === OrderStatus::Collected) {
             if ($order->price_pending) {
@@ -72,7 +72,7 @@ class OrderStatusChanger
 
             return 'اتسجّل باقي المبلغ '.Fmt::money($left);
         }
-        if ($from === OrderStatus::Collected && ! $to->dead()) {
+        if (! $to->dead()) {
             $mine = Payment::query()->where('order_id', $order->id)->where('by_collect', true);
             $amount = (int) $mine->sum('amount');
             // a refund already given out of it: taking it away would leave the order below zero

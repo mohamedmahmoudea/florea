@@ -144,6 +144,6 @@
   </ol>
 </section>
 
-<div class="actions"><button type="button" class="btn btn--danger" data-open-dlg="delete-dlg">حذف الطلب</button></div>
+<div class="actions" style="margin-top:20px"><button type="button" class="btn btn--danger" data-open-dlg="delete-dlg">حذف الطلب</button></div>
 @include('admin.orders.partials.delete-dialog')
 @endsection

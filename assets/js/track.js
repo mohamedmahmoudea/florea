@@ -95,7 +95,7 @@
       </div>
       <dl class="track-facts">
         <div><dt>${esc(tt.status)}</dt><dd><span class="chip chip-${esc(r.status)}">${esc(status)}</span></dd></div>
-        <div><dt>${esc(tt.due)}</dt><dd>${esc(fmtDate(r.due_date, true))}</dd></div>
+        ${ENDED.includes(r.status) ? "" : `<div><dt>${esc(tt.due)}</dt><dd>${esc(fmtDate(r.due_date, true))}</dd></div>`}
       </dl>
       ${ENDED.includes(r.status) ? `<p class="track-note">${esc(r.status === "cancelled" ? tt.cancelled : tt.returned)}</p>` : ""}
       ${timeline(r)}

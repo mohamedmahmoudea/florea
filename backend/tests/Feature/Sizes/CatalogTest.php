@@ -24,14 +24,14 @@ class CatalogTest extends TestCase
 
     public function test_the_product_says_its_cheapest_size_and_lists_them_all(): void
     {
-        $this->large->update(['available' => false, 'is_default' => true, 'images' => ['assets/img/products/x-800.webp'], 'note_ar' => 'للسرير الكبير']);
+        $this->large->update(['available' => false, 'is_default' => true, 'images' => ['assets/img/products/bouquet-tulip-square.webp'], 'note_ar' => 'للسرير الكبير']);
         $p = $this->inStore();
 
         $this->assertSame([150, null, 'from'], [$p['price'], $p['old'], $p['priceView']]);
         $this->assertSame(['id' => $this->small->id, 'ar' => 'صغير', 'en' => 'Small', 'dims' => ['unit' => 'cm', 'l' => [25, 30], 'w' => [15]], 'price' => 150, 'old' => null, 'ok' => true, 'lead' => 3], $p['sizes'][0]);
         $this->assertSame([3, 5, true], [$p['sizes'][1]['stock'], $p['sizes'][1]['lead'], $p['sizes'][1]['ok']]);
         $this->assertSame(['id' => $this->large->id, 'ar' => 'كبير', 'en' => 'كبير', 'price' => 450, 'old' => null, 'ok' => false, 'stock' => 1, 'lead' => 9,
-            'images' => ['assets/img/products/x-800.webp'], 'nAr' => 'للسرير الكبير', 'nEn' => 'للسرير الكبير', 'def' => true], $p['sizes'][2]);
+            'images' => ['assets/img/products/bouquet-tulip-square.webp'], 'nAr' => 'للسرير الكبير', 'nEn' => 'للسرير الكبير', 'def' => true], $p['sizes'][2]);
         $this->assertStringNotContainsString('cost', json_encode($p));
     }
 

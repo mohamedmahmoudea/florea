@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
@@ -24,6 +25,7 @@ class SettingsController extends Controller
             'instagram' => ['nullable', 'regex:/^@?[A-Za-z0-9._]{0,30}$/'],
             'deposit_percent' => ['required', 'integer', 'min:0', 'max:100'],
             'governorates' => ['required', 'string', 'max:4000'],
+            'price_display' => ['sometimes', Rule::in(['from', 'range'])],
             'promo_ar' => ['nullable', 'string', 'max:200'],
             'promo_en' => ['nullable', 'string', 'max:200'],
             'pixel_id' => ['nullable', 'regex:/^\d{10,20}$/'],
@@ -58,6 +60,7 @@ class SettingsController extends Controller
             'promo_en' => (string) ($data['promo_en'] ?? ''),
             'pixel_id' => $data['pixel_id'] ?? null,
             'ga4_id' => $data['ga4_id'] ?? null,
+            ...(isset($data['price_display']) ? ['price_display' => $data['price_display']] : []),
         ]);
 
         return $this->saved($request, 'اتحفظت الإعدادات', url('/admin/settings'));

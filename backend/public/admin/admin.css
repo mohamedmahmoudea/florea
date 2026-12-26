@@ -651,3 +651,29 @@ section.card+section.card,section.card+details.card{margin-top:14px}
 .who__state{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .who .btn{justify-self:start}
 @media (min-width:760px){.who li{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,auto)}}
+
+/* ---------- a product's sizes (products/sizes.blade.php) ---------- */
+.sizes{display:grid;gap:10px;min-width:0}
+.sizes h2{margin:8px 0 0}
+.zrow{gap:10px}
+.zrow__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.zrow__head strong{color:var(--plum);min-width:0;overflow-wrap:anywhere}
+.zrow__tools{display:flex;gap:6px}
+.zrow__tools .btn{padding:6px 12px}
+.zrow .field{margin-bottom:0}
+.zrow__two{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:start}
+.sizes [data-custom]>.zrow__two .field{margin-bottom:0}
+.zrow__two input,.zrow__two select{min-width:0}
+.zrow .guide[open]{padding-bottom:14px}
+.zrow .guide[open]>*+*{margin-top:12px}
+.measures{display:grid;gap:10px 14px;grid-template-columns:1fr}
+.measures .field{margin-bottom:0}
+.measures__pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.measures__pair input{min-width:0}
+.measures>.hint{margin:0}
+@media (min-width:640px){.measures{grid-template-columns:1fr 1fr}.measures__unit,.measures>.hint{grid-column:1/-1}.measures__unit{max-width:220px}}
+.zphotos{display:flex;flex-wrap:wrap;gap:8px}
+.zphotos label{position:relative;display:block;cursor:pointer}
+.zphotos img{display:block;width:64px;height:80px;object-fit:cover;border-radius:8px;background:var(--blush)}
+.zphotos input{position:absolute;inset-block-start:4px;inset-inline-start:4px;width:22px;height:22px;margin:0;accent-color:var(--plum)}
+.zphotos input:checked+img{outline:3px solid var(--plum);outline-offset:1px}

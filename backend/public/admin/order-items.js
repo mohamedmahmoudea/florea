@@ -15,7 +15,7 @@
   var plain = function (s) { return latin(s.toLowerCase()).replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"); };
   var byId = function (list, id) { return list.filter(function (x) { return String(x.id) === String(id); })[0] || null; };
   var custom = function () { return f.kind.value === "custom"; };
-  var mode = "add", old = null;
+  var mode = "add", old = null, sizes = window.FA.sizePicker(form); // the size of a product that has some (order-sizes.js)
   boot.products.forEach(function (p) { p.plain = plain(p.find); });
 
   function make(tag, text) { var el = document.createElement(tag); if (text !== undefined) el.textContent = text; return el; }
@@ -24,14 +24,14 @@
   function price(p) {
     var box = make("span");
     if (p.was) { box.appendChild(make("s", num(p.was))); box.appendChild(document.createTextNode(" ")); }
-    box.appendChild(make("strong", money(p.price)));
+    box.appendChild(make("strong", (p.choices && p.choices.sizes.length ? "من " : "") + money(p.price)));
     return box;
   }
 
   function list() {
     var words = plain(document.getElementById("oi-search").value).split(/\s+/).filter(Boolean), host = part("list");
     var found = boot.products.filter(function (p) {
-      return !(old && old.product === p.id) && words.every(function (w) { return p.plain.indexOf(w) >= 0; });
+      return !(old && old.product === p.id && !p.choices) && words.every(function (w) { return p.plain.indexOf(w) >= 0; });
     });
     host.textContent = "";
     found.forEach(function (p) {
@@ -39,7 +39,7 @@
       b.type = "button";
       b.appendChild(make("span", p.name + (p.hidden ? " (مخفي من الموقع)" : "")));
       b.appendChild(price(p));
-      b.addEventListener("click", function () { pick(p); f.unit_price.value = p.price; show(); dlg.querySelector("#oi-title").focus(); });
+      b.addEventListener("click", function () { pick(p); fillPrice(p); show(); dlg.querySelector("#oi-title").focus(); });
       li.appendChild(b);
       host.appendChild(li);
     });
@@ -49,10 +49,17 @@
 
   function pick(p) {
     f.product_id.value = p ? p.id : "";
+    sizes.fill(p && p.choices || null, "");
     part("picked").hidden = !p;
     part("choose").hidden = !!p;
     if (p) part("picked").firstElementChild.textContent = p.name;
     form.querySelectorAll(".field-error").forEach(function (n) { n.remove(); });
+  }
+
+  /* the price the piece sells at now: the product's own, or its size's once one is picked */
+  function fillPrice(p) {
+    var z = sizes.now();
+    f.unit_price.value = z === null ? p.price : z.price === null ? "" : z.price;
   }
 
   /* ---------- what it does to the money ---------- */
@@ -71,18 +78,22 @@
       box.hidden = !on;
       box.querySelectorAll("input,textarea").forEach(function (el) { el.disabled = !on; });
     });
+    sizes.sync();
+    var z = p ? sizes.now() : null, waits = !!z && z.waits; // a special size may be priced later, like a custom gift
+    if (z && z.price !== null) p = Object.assign({}, p, { price: z.price, was: z.was });
+    if (z && z.lead) p = Object.assign({}, p, { lead: z.lead, ready: z.ready });
     var hint = part("price-hint");
-    hint.textContent = is ? "سيبه فاضي لو لسه هيتحدد." : p ? "سعره على الموقع دلوقتي " + money(p.price) + (p.was ? " بدل " + num(p.was) : "") : "بيتملي بسعر الموقع لما تختار المنتج.";
+    hint.textContent = is || waits ? "سيبه فاضي لو لسه هيتحدد." : z && z.price === null ? "بيتملي لما تختار المقاس." : p ? "سعره على الموقع دلوقتي " + money(p.price) + (p.was ? " بدل " + num(p.was) : "") : "بيتملي بسعر الموقع لما تختار المنتج.";
 
     var late = part("late");
     late.hidden = !(p && p.ready > boot.due);
     if (!late.hidden) late.textContent = "المنتج ده بيحتاج " + (p.lead === 1 ? "يوم" : p.lead === 2 ? "يومين" : num(p.lead) + (p.lead <= 10 ? " أيام" : " يوم")) + " شغل، والتسليم " + boot.dueText + ". الميعاد مابيتغيّرش لوحده: لو هيتأخر غيّره من «عدّل بيانات الطلب».";
 
     var each = mode === "remove" ? 0 : whole(f.unit_price), qty = mode === "remove" ? 0 : whole(f.qty);
-    var pending = boot.items.some(function (i) { return i.price === null && !(old && mode !== "add" && i.id === old.id); }) || (is && mode !== "remove" && f.unit_price.value.trim() === "");
+    var pending = boot.items.some(function (i) { return i.price === null && !(old && mode !== "add" && i.id === old.id); }) || ((is || waits) && mode !== "remove" && f.unit_price.value.trim() === "");
     part("money").textContent = "";
     var typed = f.unit_price.value.trim() !== ""; // a custom gift's price may stay empty, not be half a number
-    if (mode !== "remove" && ((!is && !p) || !qty || (each === null && (!is || typed)))) { line("اختار المنتج واكتب السعر والكمية، وهنا هيظهر الإجمالي الجديد."); return; }
+    if (mode !== "remove" && ((!is && !p) || (z && z.missing) || !qty || (each === null && (!(is || waits) || typed)))) { line("اختار المنتج واكتب السعر والكمية، وهنا هيظهر الإجمالي الجديد."); return; }
     var now = boot.money.items + boot.money.other;
     var next = now - (old && mode !== "add" && old.price !== null ? old.price * old.qty : 0) + (each || 0) * qty;
     var wasPending = boot.items.some(function (i) { return i.price === null; });
@@ -160,11 +171,18 @@
   part("close").addEventListener("click", function () { dlg.close(); });
   form.addEventListener("input", show);
   form.addEventListener("change", show);
+  form.querySelector("[data-size-fields]").addEventListener("input", function (e) { // before the form's own: the price is there when the money is shown
+    sizes.sync();
+    if (!e.target.matches("[data-size-pick],[data-special-l],[data-special-w]")) return;
+    fillPrice(byId(boot.products, f.product_id.value));
+  });
 
   /* signed in again: the window opens as it was left */
-  form.addEventListener("fa:restored", function () {
+  form.addEventListener("fa:restored", function (e) {
     if (!open(f.mode.value, f.item_id.value)) return;
-    pick(byId(boot.products, f.product_id.value));
+    var p = byId(boot.products, f.product_id.value), had = (e.detail || []).filter(function (x) { return x.n === "size_id"; })[0];
+    pick(p);
+    if (had) sizes.fill(p && p.choices || null, had.v);
     list();
     show();
   });

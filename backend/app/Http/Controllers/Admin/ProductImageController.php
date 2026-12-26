@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Services\StorePages;
 use Closure;
 use Illuminate\Http\Request;
@@ -55,7 +56,11 @@ class ProductImageController extends Controller
                 return response()->json(['message' => 'الصور اتغيّرت من صفحة تانية، فحدّثنالك القايمة. بص عليها وجرّب تاني.', 'images' => $shown], isset($images[$index]) ? 409 : 404);
             }
             $old = $this->uploadedStem($product, $images[$index]);
+            $was = $images[$index];
             $images[$index] = $this->address($stem);
+            // the sizes that show this photo show the new one
+            $product->sizes()->get()->filter(fn (ProductSize $z) => in_array($was, $z->images ?? [], true))
+                ->each(fn (ProductSize $z) => $z->update(['images' => array_map(fn ($p) => $p === $was ? $images[$index] : $p, $z->images)]));
 
             return $images;
         });

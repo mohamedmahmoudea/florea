@@ -82,7 +82,7 @@
         el.value = f.v;
       }
     });
-    form.dispatchEvent(new CustomEvent("fa:restored"));
+    form.dispatchEvent(new CustomEvent("fa:restored", { detail: d.f })); // a list filled by a script takes its value from here
     FA.toast(MSG_RESTORED);
     return true;
   };
@@ -298,7 +298,7 @@
     var add = form.querySelector("[data-add-item]");
     var sum = form.querySelector("[data-sum]");
     if (!host || !tpl) return;
-    var next = 0;
+    var next = 0, choices = JSON.parse((form.querySelector("[data-size-choices]") || { textContent: "{}" }).textContent); // products in sizes (order-sizes.js)
 
     function rows() { return host.querySelectorAll("[data-row]"); }
 
@@ -312,7 +312,8 @@
         var priceEl = row.querySelector("[data-price]");
         var qty = Math.max(1, parseInt(row.querySelector("[data-qty]").value, 10) || 1);
         var typed = priceEl.value.trim();
-        var price = typed !== "" ? parseInt(typed, 10) : (kind === "product" && opt && opt.dataset.base ? parseInt(opt.dataset.base, 10) : null);
+        var size = kind === "product" && row.sizes ? row.sizes.now() : null;
+        var price = typed !== "" ? parseInt(typed, 10) : size ? size.price : (kind === "product" && opt && opt.dataset.base ? parseInt(opt.dataset.base, 10) : null);
         if (price === null || isNaN(price)) pending = true; else total += price * qty;
       });
       var ship = parseInt(form.querySelector("[data-ship]").value, 10) || 0;
@@ -334,6 +335,7 @@
       var row = frag.firstElementChild;
       row.dataset.index = i;
       host.appendChild(row);
+      row.sizes = FA.sizePicker ? FA.sizePicker(row) : null;
       syncKind(row);
       recalc();
       return row;
@@ -346,6 +348,7 @@
         box.hidden = !on;
         box.querySelectorAll("select,textarea,input").forEach(function (el) { el.disabled = !on; });
       });
+      if (row.sizes) row.sizes.fill(choices[row.querySelector("[data-product]").value] || null);
     }
 
     form.addEventListener("input", function (e) {
@@ -355,7 +358,7 @@
     });
     form.addEventListener("change", function (e) {
       var row = e.target.closest && e.target.closest("[data-row]");
-      if (row && e.target.matches("[data-kind]")) syncKind(row);
+      if (row && e.target.matches("[data-kind],[data-product],[data-size-pick]")) syncKind(row);
       recalc();
     });
     if (add) add.addEventListener("click", function () { var r = addRow(); var f = r.querySelector("select"); if (f) f.focus(); });
@@ -378,8 +381,12 @@
       rows().forEach(function (r) { if (want.indexOf(parseInt(r.dataset.index, 10)) < 0) r.remove(); });
       want.forEach(function (i) { if (!host.querySelector('[data-row][data-index="' + i + '"]')) addRow(i); });
     });
-    form.addEventListener("fa:restored", function () {
-      rows().forEach(syncKind);
+    form.addEventListener("fa:restored", function (e) {
+      rows().forEach(function (row) {
+        syncKind(row);
+        var had = (e.detail || []).filter(function (f) { return f.n === "items[" + row.dataset.index + "][size_id]"; })[0];
+        if (had && row.sizes) row.sizes.fill(choices[row.querySelector("[data-product]").value] || null, had.v);
+      });
       recalc();
     });
 

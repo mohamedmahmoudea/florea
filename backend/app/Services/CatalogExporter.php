@@ -84,7 +84,7 @@ class CatalogExporter
     {
         $out = [];
         if ($p->sized()) {
-            $out['sizes'] = $p->sizes->map(fn (ProductSize $z) => self::size($z))->values()->all();
+            $out['sizes'] = $p->sizes->map(fn (ProductSize $z) => self::size($z, $p->images ?? []))->values()->all();
             $out['priceView'] = $p->price_display ?? ($view === 'range' ? 'range' : 'from');
         }
 
@@ -96,8 +96,10 @@ class CatalogExporter
     }
 
     /** @return array<string, mixed> */
-    private static function size(ProductSize $z): array
+    private static function size(ProductSize $z, array $photos): array
     {
+        $images = array_values(array_intersect($z->images ?? [], $photos)); // a photo taken off the product is off its sizes
+
         return array_filter([
             'id' => $z->id,
             'ar' => $z->name_ar,
@@ -111,7 +113,7 @@ class CatalogExporter
             'ok' => $z->ok(),
             ...($z->stock !== null ? ['stock' => $z->stock] : []),
             'lead' => $z->leadDays(),
-            ...($z->images ? ['images' => array_values($z->images)] : []),
+            ...($images ? ['images' => $images] : []),
             ...($z->note_ar ? ['nAr' => $z->note_ar] : []),
             ...($z->note_ar || $z->note_en ? ['nEn' => $z->note_en ?: $z->note_ar] : []),
             ...($z->is_default ? ['def' => true] : []),

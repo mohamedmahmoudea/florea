@@ -73,6 +73,7 @@
 
   function render() {
     list.textContent = "";
+    document.dispatchEvent(new CustomEvent("fa:photos", { detail: images.slice() })); // the sizes pick theirs from these (sizes.js)
     noImg.hidden = images.length > 0;
     share.hidden = images.length === 0;
     if (images.length && share.dataset.of !== images[0]) { share.dataset.of = images[0]; share.querySelector("img").src = share.dataset.src + "?v=" + encodeURIComponent(images[0].slice(-60)); }

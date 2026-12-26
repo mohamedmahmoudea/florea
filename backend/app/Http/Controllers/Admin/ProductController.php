@@ -6,11 +6,14 @@ use App\Http\Controllers\Admin\Concerns\Responds;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Reports\Words;
+use App\Services\SizesForm;
 use App\Support\Fmt;
 use App\Support\ProductNeeds;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -27,7 +30,7 @@ class ProductController extends Controller
         $cat = (string) $request->query('cat', '');
         $discount = in_array($request->query('discount'), ['on', 'off'], true) ? $request->query('discount') : '';
         $need = ProductNeeds::has($request->query('need')) ? $request->query('need') : '';
-        $all = Product::query()->with('category')->orderBy('sort')->orderBy('id')->get();
+        $all = Product::query()->with('category', 'sizes')->orderBy('sort')->orderBy('id')->get();
         $lacking = $need === '' ? null : tap(Product::query(), fn ($q) => ProductNeeds::apply($q, $need))->pluck('id')->flip();
         $products = $all->when($cat !== '', fn ($list) => $list->where('category_id', $cat))
             ->when($lacking !== null, fn ($list) => $list->filter(fn (Product $p) => isset($lacking[$p->id])))
@@ -60,7 +63,7 @@ class ProductController extends Controller
         $percent = isset($data['percent']) ? (int) $data['percent'] : null;
 
         $products = DB::transaction(function () use ($data, $percent) {
-            $products = Product::query()->when(! ($data['all'] ?? false), fn ($q) => $q->whereIn('id', $data['ids']))
+            $products = Product::query()->with('sizes')->when(! ($data['all'] ?? false), fn ($q) => $q->whereIn('id', $data['ids']))
                 ->when($percent === null, fn ($q) => $q->whereNotNull('discount_percent')) // only what there is to take off
                 ->lockForUpdate()->get();
             $products->each(fn (Product $p) => $p->update(['discount_percent' => $percent]));
@@ -81,17 +84,25 @@ class ProductController extends Controller
         return response()->json(['message' => $message, 'items' => $products->mapWithKeys(fn (Product $p) => [$p->id => self::prices($p)])]);
     }
 
-    /** @return array{typed: int, old: ?int, percent: ?int, price: int, struck: ?int} */
+    /**
+     * `typed` is what the price a customer sees is worked out from: the product's, or its cheapest size's. `sizes`, only when it has
+     * any, let the window work out the from price at another percent: a size with a percent of its own does not follow the product's.
+     *
+     * @return array<string, mixed>
+     */
     private static function prices(Product $p): array
     {
-        return ['typed' => (int) $p->price, 'old' => $p->old_price === null ? null : (int) $p->old_price, 'percent' => $p->discount_percent, 'price' => $p->salePrice(), 'struck' => $p->struckPrice()];
+        $of = $p->fromSize() ?? $p;
+        $sizes = $p->sized() ? ['sizes' => $p->sizes->map(fn (ProductSize $z) => ['price' => (int) $z->price, 'percent' => $z->discount_percent, 'ok' => $z->ok()])->values()] : [];
+
+        return ['typed' => (int) $of->price, 'old' => $of->old_price === null ? null : (int) $of->old_price, 'percent' => $p->discount_percent, 'price' => $p->salePrice(), 'struck' => $p->struckPrice()] + $sizes;
     }
 
     /** What the save says: the price a customer sees, so a typed price with a discount on it never looks lost. */
     private static function savedMessage(Product $p): string
     {
-        return 'تم الحفظ. السعر على الموقع دلوقتي '.number_format($p->salePrice()).' ج.م'
-            .($p->discount_percent ? " (بعد خصم {$p->discount_percent}%)" : '').'.'.($p->visible ? '' : ' المنتج لسه مخفي.');
+        return 'تم الحفظ. السعر على الموقع دلوقتي '.($p->sized() ? 'بيبدأ من ' : '').number_format($p->salePrice()).' ج.م'
+            .($p->discount_percent && $p->fromSize()?->discount_percent === null ? " (بعد خصم {$p->discount_percent}%)" : '').'.'.($p->visible ? '' : ' المنتج لسه مخفي.');
     }
 
     public function create(Request $request)
@@ -113,7 +124,13 @@ class ProductController extends Controller
         $data['is_new'] = $request->boolean('is_new');
         $data['images'] = [];
         $data['sort'] = ((int) Product::withTrashed()->max('sort')) + 1;
-        $product = Product::create($data);
+        $sizes = SizesForm::take($request, $data);
+        $product = DB::transaction(function () use ($data, $sizes) {
+            $product = Product::create($data);
+            $sizes === null || SizesForm::save($product, $sizes);
+
+            return $product;
+        });
 
         return $this->done($request, 'اتضاف المنتج. ضيف صوره من تحت.', url('/admin/products/'.$product->id.'/edit'));
     }
@@ -138,10 +155,15 @@ class ProductController extends Controller
         }
         $data['best'] = $request->boolean('best');
         $data['is_new'] = $request->boolean('is_new');
-        $product->update($data);
+        $sizes = SizesForm::take($request, $data);
+        $saved = DB::transaction(function () use ($product, $data, $sizes) {
+            $product->update($data);
+
+            return $sizes === null ? null : SizesForm::save($product, $sizes);
+        });
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => self::savedMessage($product)]);
+            return response()->json(['message' => self::savedMessage($product)] + ($saved === null ? [] : ['sizes' => $saved]));
         }
 
         return redirect('/admin/products/'.$product->id.'/edit')->with('status', self::savedMessage($product));
@@ -181,10 +203,11 @@ class ProductController extends Controller
         if ($request->has('discount_on') && ! $request->boolean('discount_on')) {
             $request->merge(['discount_percent' => null]);
         }
-        $data = $request->validate($this->rules($product), self::PERCENT_MSG + [
+        SizesForm::clean($request);
+        $data = Validator::make($request->all(), $this->rules($product) + SizesForm::rules($request), self::PERCENT_MSG + SizesForm::messages() + [
             'cost.*' => 'التكلفة رقم صحيح من غير كسور، أو سيبها فاضية.',
             'id.regex' => 'الكود حروف إنجليزي صغيرة وأرقام وشرطة بينهم بس (مثلًا rose-box).',
-        ]);
+        ])->after(SizesForm::after(...))->validate();
         unset($data['discount_on']);
 
         return $data;

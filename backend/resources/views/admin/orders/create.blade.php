@@ -36,15 +36,18 @@
           <select id="k-__i__" name="items[__i__][kind]" data-kind><option value="product">منتج من المتجر</option><option value="custom">هدية مخصوصة</option></select></div>
         <div class="field" data-for="product"><label for="p-__i__">المنتج</label>
           <select id="p-__i__" name="items[__i__][product_id]" data-product><option value="">اختار المنتج</option>
-            @foreach ($products as $p)<option value="{{ $p->id }}" data-base="{{ $p->salePrice() }}">{{ $p->name_ar }} — {{ $p->salePrice() }} جنيه@if ($p->discount_percent) (بعد خصم {{ $p->discount_percent }}%)@endif</option>@endforeach</select></div>
+            @foreach ($products as $p)<option value="{{ $p->id }}" data-base="{{ $p->salePrice() }}">{{ $p->name_ar }} — {{ $p->sized() ? 'من ' : '' }}{{ $p->salePrice() }} جنيه@if ($p->discount_percent && ! $p->sized()) (بعد خصم {{ $p->discount_percent }}%)@endif</option>@endforeach</select></div>
+        <div data-for="product">@include('admin.orders.partials.size-fields', ['id' => 'z-__i__', 'n' => fn (string ...$k) => 'items[__i__]['.implode('][', $k).']'])</div>
         <div class="field" data-for="custom" hidden><label for="t-__i__">الوصف</label><textarea id="t-__i__" name="items[__i__][spec][text]" maxlength="200" placeholder="مثلًا: بوكيه بألوان الفرح" disabled></textarea></div>
         <div class="row row--2">
           <div class="field"><label for="u-__i__">السعر (جنيه)</label><input type="number" id="u-__i__" name="items[__i__][unit_price]" min="0" max="1000000" step="1" inputmode="numeric" data-price placeholder="سعر المنتج"><p class="hint" data-price-hint>سيبه فاضي عشان السعر لسه هيتحدد أو يتاخد من المنتج.</p></div>
           <div class="field"><label for="q-__i__">الكمية</label><input type="number" id="q-__i__" name="items[__i__][qty]" min="1" max="20" step="1" value="1" inputmode="numeric" data-qty required></div>
         </div>
+        <div class="field" data-for="product"><label for="cl-__i__">الألوان (اختياري)</label><input type="text" id="cl-__i__" name="items[__i__][colors]" maxlength="120" autocomplete="off"></div>
         <div class="field"><label for="cd-__i__">كلام الكارت (اختياري)</label><input type="text" id="cd-__i__" name="items[__i__][card_text]" maxlength="200"></div>
       </fieldset>
     </template>
+    <script type="application/json" data-size-choices>{!! json_encode((object) $products->mapWithKeys(fn ($p) => [$p->id => \App\Support\SizeChoices::of($p)])->filter()->all(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
   </section>
 
   <section class="card stack" aria-labelledby="h-m">
@@ -59,3 +62,6 @@
   </section>
 </form>
 @endsection
+@push('scripts')
+<script src="{{ url('admin/order-sizes.js') }}?v={{ filemtime(public_path('admin/order-sizes.js')) }}" defer></script>
+@endpush

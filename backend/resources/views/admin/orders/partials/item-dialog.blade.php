@@ -8,14 +8,14 @@
         'due' => $order->due_date->toDateString(),
         'dueText' => Fmt::date($order->due_date),
         'items' => $order->items->map(fn ($i) => [
-            'id' => $i->id, 'product' => $i->product_id, 'name' => $i->name_snapshot, 'price' => $i->unit_price, 'qty' => $i->qty,
+            'id' => $i->id, 'product' => $i->product_id, 'name' => $i->fullName(), 'size' => $i->size_id, 'special' => (bool) ($i->size['special'] ?? false), 'price' => $i->unit_price, 'qty' => $i->qty,
             'colors' => $i->colorsLine(), 'occ' => $i->spec['occ'] ?? '', 'card' => (string) $i->card_text,
             'photo' => $i->photo_path ? url('/admin/orders/'.$order->id.'/items/'.$i->id.'/photo') : null,
         ])->values(),
         'products' => $products->map(fn ($p) => [
             'id' => $p->id, 'name' => $p->name_ar, 'find' => $p->name_ar.' '.$p->name_en.' '.$p->id, 'price' => $p->salePrice(), 'was' => $p->struckPrice(),
             'hidden' => ! $p->visible, 'lead' => (int) $p->lead_days, 'ready' => $today->addDays((int) $p->lead_days)->toDateString(),
-        ])->values(),
+        ] + (($sizes = \App\Support\SizeChoices::of($p)) ? ['choices' => $sizes] : []))->values(),
     ];
 @endphp
 @push('dialogs')
@@ -45,6 +45,7 @@
           <p class="hint" data-none hidden>مفيش منتج بالاسم ده.</p>
         </div>
       </div>
+      <div data-for="product">@include('admin.orders.partials.size-fields', ['id' => 'oi', 'n' => fn (string ...$k) => array_shift($k).implode('', array_map(fn ($x) => "[$x]", $k))])</div>
       <div class="field" data-for="custom" hidden><label for="oi-text">وصف الهدية</label><textarea id="oi-text" name="text" maxlength="200" placeholder="مثلًا: بوكيه بألوان الفرح" disabled></textarea></div>
       <div class="row row--2">
         <div class="field"><label for="oi-price">سعر الواحدة (جنيه)</label><input type="text" id="oi-price" name="unit_price" maxlength="7" inputmode="numeric" autocomplete="off"><p class="hint" data-price-hint></p></div>
@@ -63,5 +64,6 @@
 </dialog>
 @endpush
 @push('scripts')
+<script src="{{ url('admin/order-sizes.js') }}?v={{ filemtime(public_path('admin/order-sizes.js')) }}" defer></script>
 <script src="{{ url('admin/order-items.js') }}?v={{ filemtime(public_path('admin/order-items.js')) }}" defer></script>
 @endpush

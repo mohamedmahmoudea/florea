@@ -25,6 +25,11 @@ final class Words
         return self::count($n, 'منتج واحد', 'منتجين', 'منتجات', 'منتج');
     }
 
+    public static function sizes(int $n): string
+    {
+        return self::count($n, 'مقاس واحد', 'مقاسين', 'مقاسات', 'مقاس');
+    }
+
     public static function orders(int $n): string
     {
         return self::count($n, 'طلب واحد', 'طلبين', 'طلبات', 'طلب');

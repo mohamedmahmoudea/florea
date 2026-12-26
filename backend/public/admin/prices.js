@@ -18,18 +18,26 @@
     var on = function () { return f.elements.discount_on.value === "1"; };
     function show() {
       root.querySelector("[data-percent]").hidden = !on();
+      var z = window.FA.sizesFrom ? window.FA.sizesFrom() : null; // sold in sizes: the price on the site is the cheapest of them (sizes.js)
       var p = whole(price), d = on() ? whole(pct) : null, bad = d !== null && (d < 1 || d > +pct.dataset.max);
-      box.hidden = !p || bad;
+      box.hidden = (z === null ? !p : !z) || bad;
       if (box.hidden) return;
-      var now = sale(p, d), was = struck(p, whole(old), d);
-      part("now").textContent = money(now);
+      var now = z ? z.now : sale(p, d), was = z ? z.was : struck(p, whole(old), d);
+      part("now").textContent = (z ? "يبدأ من " : "") + money(now);
       part("was").hidden = !was;
       part("was").textContent = was ? num(was) : "";
       part("off").hidden = part("note").hidden = part("keep").hidden = !d;
       part("off").textContent = "خصم " + d + "%";
       part("note").textContent = "السعر الأساسي قبل الخصم، والزبون هيدفع " + money(now) + ".";
       part("keep").textContent = "خلّي السعر على الموقع " + money(p);
-      box.classList.toggle("site-price--off", !!d);
+      if (z) { // each size has its own price; the percent is the ones' that have none of their own
+        part("off").hidden = !z.pct;
+        part("off").textContent = "خصم " + z.pct + "%";
+        part("note").hidden = false;
+        part("note").textContent = "أقل مقاس متاح. كل مقاس بسعره من «المقاسات والأسعار».";
+        part("keep").hidden = true;
+      }
+      box.classList.toggle("site-price--off", z ? z.pct > 0 : !!d);
     }
     part("keep").addEventListener("click", function () { f.elements.discount_on.value = "0"; show(); price.focus(); });
     f.addEventListener("input", show);
@@ -37,6 +45,12 @@
     f.addEventListener("fa:restored", show); // a draft put back after signing in again
     show();
   }
+
+  /* Product::fromSize(): the cheapest size that can be ordered, at the product's percent unless a size has its own */
+  var from = function (sizes, pct) {
+    var ok = sizes.filter(function (z) { return z.ok; });
+    return Math.min.apply(null, (ok.length ? ok : sizes).map(function (z) { return sale(z.price, z.percent === null ? pct : z.percent); }));
+  };
 
   /* ---------- products list ---------- */
   function list() {
@@ -101,10 +115,10 @@
       target.slice(0, 3).forEach(function (p) {
         var r = document.createElement("p"), name = document.createElement("span"), was = document.createElement(n === null ? "b" : "s"), now = document.createElement("strong");
         name.textContent = p.name;
-        was.textContent = money(p.typed);
+        was.textContent = (p.sizes ? "من " : "") + money(p.sizes ? from(p.sizes, 0) : p.typed);
         r.className = "dlg-line";
         r.append(name, was);
-        if (n !== null) { now.textContent = money(sale(p.typed, n)); r.append(" ← ", now); }
+        if (n !== null) { now.textContent = money(p.sizes ? from(p.sizes, n) : sale(p.typed, n)); r.append(" ← ", now); }
         view.appendChild(r);
       });
     }

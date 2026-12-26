@@ -50,10 +50,11 @@
     </a>
     <div>
       <h3><a href="{{ url('/admin/products/'.$p->id.'/edit') }}" style="text-decoration:none;color:inherit">{{ $p->name_ar }}</a></h3>
-      <div class="meta" data-prices><span class="price"><bdi data-now>{{ number_format($p->salePrice()) }}</bdi> ج.م</span><span class="price-old" data-was @unless ($struck) hidden @endunless><bdi>{{ $struck ? number_format($struck) : '' }}</bdi></span><span class="badge badge--rose" data-off @unless ($p->discount_percent) hidden @endunless>خصم {{ $p->discount_percent }}%</span></div>
-      <p class="price-base" data-base @unless ($p->discount_percent) hidden @endunless>السعر الأساسي {{ number_format($p->price) }} ج.م</p>
+      <div class="meta" data-prices><span class="price">@if ($p->sized())يبدأ من @endif<bdi data-now>{{ number_format($p->salePrice()) }}</bdi> ج.م</span><span class="price-old" data-was @unless ($struck) hidden @endunless><bdi>{{ $struck ? number_format($struck) : '' }}</bdi></span><span class="badge badge--rose" data-off @unless ($p->discount_percent) hidden @endunless>خصم {{ $p->discount_percent }}%</span></div>
+      <p class="price-base" data-base @unless ($p->discount_percent) hidden @endunless>السعر الأساسي {{ number_format($p->fromSize()?->price ?? $p->price) }} ج.م</p>
       <div class="meta" style="margin-top:6px">
         <span class="badge {{ $p->visible ? 'badge--success' : 'badge--muted' }}" data-state="visible">{{ $p->visible ? 'ظاهر' : 'مخفي' }}</span>
+        @if ($p->sized())<span class="badge badge--lilac">{{ \App\Reports\Words::sizes($p->sizes->count()) }}</span>@endif
         @if ($p->best)<span class="badge badge--cream" data-state="best">الأكثر طلبًا</span>@endif
         @if ($p->is_new)<span class="badge badge--cream" data-state="is_new">جديد</span>@endif
         @unless ($imgs)<span class="badge badge--error">من غير صورة</span>@endunless

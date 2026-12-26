@@ -77,6 +77,8 @@
     <div class="field"><label for="cost">التكلفة (ج.م)</label><input type="text" id="cost" name="cost" value="{{ $v('cost') }}" maxlength="6" inputmode="numeric" autocomplete="off" data-number><p class="hint">اختياري: القطعة بتتكلف عليك كام (خامات وتغليف وشغل). ليك إنت بس، بتتحسب منها «الأرباح» ومابتظهرش في المتجر.</p>@error('cost')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   </div>
 
+  @include('admin.products.sizes')
+
   <div class="field"><label for="desc_ar">الوصف بالعربي</label><textarea id="desc_ar" name="desc_ar" maxlength="2000">{{ $v('desc_ar') }}</textarea>@error('desc_ar')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   <div class="field"><label for="desc_en">الوصف بالإنجليزي</label><textarea id="desc_en" name="desc_en" dir="ltr" maxlength="2000">{{ $v('desc_en') }}</textarea>@error('desc_en')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
 
@@ -130,6 +132,7 @@
 @endunless
 @endsection
 @push('scripts')
+<script src="{{ url('admin/sizes.js') }}?v={{ filemtime(public_path('admin/sizes.js')) }}" defer></script>
 <script src="{{ url('admin/prices.js') }}?v={{ filemtime(public_path('admin/prices.js')) }}" defer></script>
 @endpush
 @unless ($isNew)

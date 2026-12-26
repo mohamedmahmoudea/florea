@@ -15,9 +15,9 @@
   <div class="stack">
     <h2>الشريط المتحرك</h2>
     <input type="hidden" name="promo_form" value="1">
-    @php $tick = fn ($k) => old('promo_form') ? (bool) old($k) : ($s->{$k} ?? true); @endphp
+    @php $tick = fn ($k) => old('promo_form') ? (bool) old($k) : ($s->{$k} ?? $k === 'promo_on'); @endphp
     <label class="check"><input type="checkbox" name="promo_on" value="1" @checked($tick('promo_on'))><span><strong>الشريط شغّال</strong> — شيل العلامة علشان تقفله خالص من المتجر.</span></label>
-    <label class="check"><input type="checkbox" name="promo_closable" value="1" @checked($tick('promo_closable'))><span><strong>الزائر يقدر يقفله</strong> — القفل للزيارة دي بس، وبيرجع في الزيارة الجاية أو لو غيّرت الكلام.</span></label>
+    <label class="check"><input type="checkbox" name="promo_closable" value="1" @checked($tick('promo_closable'))><span><strong>الزائر يقدر يقفله</strong> — من غير العلامة دي التحكم في الشريط من هنا بس. ولو سمحت بالقفل: للزيارة دي بس، وبيرجع في الزيارة الجاية أو لو غيّرت الكلام.</span></label>
     <p class="hint">لو فيه موسم شغّال من «المظهر»، جملة الموسم هي اللي بتظهر في الشريط.</p>
   </div>
   <div class="field"><label for="promo_ar">الشريط الترويجي بالعربي</label><input type="text" id="promo_ar" name="promo_ar" value="{{ $v('promo_ar') }}" maxlength="200">@error('promo_ar')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>

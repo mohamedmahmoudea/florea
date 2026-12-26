@@ -624,13 +624,25 @@
   /* what the visitor closes in one visit stays closed for that visit only; blocked storage: until the page is left */
   const visit = {}, ssGet = k => { try { return window.sessionStorage.getItem(k); } catch { return visit[k] || null; } };
   const ssSet = (k, v) => { visit[k] = v; try { window.sessionStorage.setItem(k, v); } catch { /* kept above */ } };
-  /* the moving bar: on/off and whether it has a close button come from the dashboard (settings.promo, missing = yes). Closed, it is
+  /* one window a visit, the month's code (monthly.js) or the offers (offer.js). A tab opened from one of our own pages is the same visit,
+     though its session starts empty; closing the site and coming back is a new one. Storage blocked: never, it would open on every page */
+  const WINDOW = "fl-popup-visit";
+  FL.visitWindow = {
+    shown() {
+      try {
+        return !!window.sessionStorage.getItem(WINDOW)
+          || (document.referrer.startsWith(`${location.origin}/`) && Date.now() - lsGet(WINDOW) < 18e5);
+      } catch { return true; }
+    },
+    mark() { ssSet(WINDOW, "1"); lsSet(WINDOW, String(Date.now())); }
+  };
+  /* the moving bar: the dashboard turns it off (on: false) and says whether the visitor may close it (closable: true). Closed, it is
      back on the next visit, or at once when its line changes; the key is the same in both languages */
   function renderPromo() {
     /* an active season (theme.js) brings its own line; otherwise the catalog promo */
     const p = FL.catalog.settings.promo || {}, season = FL.seasonPromo && FL.seasonPromo();
     const t = p.on === false ? "" : season || (FL.catalog.settings.promo && tx(p)), key = season ? `season:${FL.theme.season}` : `${p.ar}|${p.en}`;
-    const box = $("#promo"), can = p.closable !== false;
+    const box = $("#promo"), can = p.closable === true;
     box.hidden = !t || (can && ssGet("fl-promo-closed") === key);
     let x = $(".promo-x", box);
     if (t && can && !x) {

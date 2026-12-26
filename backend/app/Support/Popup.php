@@ -11,7 +11,7 @@ namespace App\Support;
  *   its discount drops out of the list, and a list with nothing left is not shown. There is no free text for offers.
  * Stored in settings.popup; null means the default below, which is the popup the store had before this setting existed.
  * `version` changes whenever the content changes, so a visitor who closed one popup sees the next one.
- * `repeat` says how often the same visitor sees the same popup: every `days` days, on every visit, or once. It is not content: changing
+ * `repeat` says how often the same visitor sees the same popup: on every visit, every `days` days, or once. It is not content: changing
  * it does not bring the popup back to anyone.
  */
 class Popup
@@ -20,7 +20,7 @@ class Popup
 
     public const MAX_ITEMS = 6;
 
-    public const REPEAT = ['days', 'visit', 'once'];
+    public const REPEAT = ['visit', 'days', 'once'];
 
     public const MAX_DAYS = 30;
 
@@ -36,7 +36,7 @@ class Popup
             'link' => '',
             'start' => null,
             'end' => null,
-            'repeat' => 'days',
+            'repeat' => 'visit',
             'days' => 7,
         ];
     }
@@ -75,7 +75,7 @@ class Popup
         $again = ['repeat' => $p['repeat'], 'days' => $p['days']];
         $p = array_diff_key($p, $again);
 
-        return $p + array_diff_assoc($again, ['repeat' => 'days', 'days' => 7]) + ['version' => substr(sha1(json_encode($p, JSON_UNESCAPED_UNICODE)), 0, 10)];
+        return $p + array_diff_assoc($again, ['repeat' => 'visit', 'days' => 7]) + ['version' => substr(sha1(json_encode($p, JSON_UNESCAPED_UNICODE)), 0, 10)];
     }
 
     /** A page of the store (/…, #…, ?…) or an https address. */

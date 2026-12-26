@@ -15,20 +15,25 @@ const products = () => [
   { id: 'rose', ar: 'بوكيه ورد', en: 'Rose bouquet', price: 500, old: 650 },
 ];
 
+/* the visit's one window, as common.js keeps it */
+const COMMON = readFileSync(new URL('../assets/js/common.js', import.meta.url), 'utf8');
+const VISIT = COMMON.slice(COMMON.indexOf('  const visit = {}'), COMMON.indexOf('  /* the moving bar:'));
 /* runs offer.js and its delayed show(); returns the dialog it opened, or null. page: the body's class. open(): is another dialog open now?
    tries: how many of its waits run out */
-function run(popup, { lang = 'ar', list = products(), page = '', open = () => false, tries = 1, store = {}, visit = {} } = {}) {
+function run(popup, { lang = 'ar', list = products(), page = '', open = () => false, tries = 1, store = {}, visit = {}, referrer = '' } = {}) {
   const timers = [], shown = [];
   const dialog = () => ({ className: '', innerHTML: '', setAttribute() {}, addEventListener() {}, close() {}, remove() {},
     querySelector: () => ({}), showModal() { shown.push(this); } });
-  const document = { hidden: false, body: { dataset: {}, classList: { contains: c => c === page }, append() {} }, activeElement: null,
+  const document = { hidden: false, referrer, body: { dataset: {}, classList: { contains: c => c === page }, append() {} }, activeElement: null,
     querySelector: s => (s === 'dialog[open]' && open() ? {} : null), createElement: dialog };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const FL = { catalog: { settings: { popup }, products: list }, L: () => lang, esc, num: n => String(n), pName: p => p[lang], u: () => ({ close: 'x' }),
     productUrl: id => `products/${id}.html`, home: l => l, BRAND: { ar: 'فلوريا', en: 'Floréa' }, imgsOf: () => ['a.webp'], altOf: () => '' };
   const box = o => ({ getItem: k => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = v; } });
   const window = { FL, HTMLDialogElement: function () {}, localStorage: box(store), sessionStorage: box(visit) };
-  new Function('window', 'document', 'location', 'setTimeout', 'URLSearchParams', SRC)(window, document, { search: '' }, fn => timers.push(fn), URLSearchParams);
+  const location = { search: '', origin: 'https://shop.test' };
+  new Function('window', 'document', 'location', 'FL', 'lsGet', 'lsSet', VISIT)(window, document, location, FL, window.localStorage.getItem, window.localStorage.setItem);
+  new Function('window', 'document', 'location', 'setTimeout', 'URLSearchParams', SRC)(window, document, location, fn => timers.push(fn), URLSearchParams);
   while (tries-- && timers.length) timers.shift()();
   return shown[0] || null;
 }
@@ -103,24 +108,23 @@ test('the shop\'s own bouquet and letter popup says where the price starts once 
 test('closed, it stays away for the whole visit, and comes back as often as the dashboard says', () => {
   const day = 864e5, ago = n => ({ 'fl-offer': String(Date.now() - n * day), 'fl-offer-seen': 'v1' });
   for (const p of [listPopup(), { on: true, style: 'photo', product: 'rose', version: 'v1' }]) {
-    const store = {}, visit = {};
+    const store = {}, visit = {}, days = { ...p, repeat: 'days' };
     assert.ok(run(p, { store, visit }));
-    assert.equal(run({ ...p, repeat: 'visit' }, { store, visit }), null, 'the same visit');
+    assert.equal(run(p, { store, visit }), null, 'the same visit');
     assert.equal(run({ ...p, version: 'v2' }, { store, visit }), null, 'the same visit, whatever changed');
-    assert.equal(run(p, { store }), null, 'the next visit, before its days are over');
-    assert.ok(run({ ...p, repeat: 'visit' }, { store }), 'every visit');
-    assert.ok(run({ ...p, version: 'v2' }, { store: { ...store } }), 'new content');
-    assert.equal(run(p, { store: ago(6.9) }), null);
-    assert.ok(run(p, { store: ago(7) }), 'a week when nothing is said');
-    assert.equal(run({ ...p, repeat: 'days', days: 20 }, { store: ago(19) }), null);
-    assert.ok(run({ ...p, repeat: 'days', days: 2 }, { store: ago(2) }));
+    assert.equal(run(p, { store, referrer: 'https://shop.test/faq/' }), null, 'a tab opened from our own page');
+    assert.ok(run(p, { store: { ...store }, referrer: 'https://www.google.com/' }), 'back from a search');
+    assert.ok(run(p, { store: { ...store } }), 'closed the site and came back: every visit when nothing is said');
+    assert.equal(run(days, { store }), null);
+    assert.ok(run({ ...days, version: 'v2' }, { store: { ...store } }), 'new content');
+    assert.equal(run(days, { store: ago(6.9) }), null);
+    assert.ok(run(days, { store: ago(7) }), 'a week when no number is said');
+    assert.equal(run({ ...days, days: 20 }, { store: ago(19) }), null);
+    assert.ok(run({ ...days, days: 2 }, { store: ago(2) }));
     assert.equal(run({ ...p, repeat: 'once' }, { store: ago(400) }), null);
   }
-  /* seen before versions were kept: not early, and not again when it is once */
-  const old = { 'fl-offer': String(Date.now() - 2 * day) };
-  assert.equal(run(listPopup(), { store: old }), null);
 });
 
 test('one window a visit: nothing after the monthly code\'s', () => {
-  assert.equal(run(listPopup({ repeat: 'visit' }), { visit: { 'fl-popup-visit': '1' } }), null);
+  assert.equal(run(listPopup(), { visit: { 'fl-popup-visit': '1' } }), null);
 });

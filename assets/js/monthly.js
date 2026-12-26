@@ -163,8 +163,6 @@
   const remembers = () => { try { localStorage.setItem(MEMORY + "-t", "1"); localStorage.removeItem(MEMORY + "-t"); return true; } catch { return false; } };
   const busy = () => document.hidden || document.querySelector("dialog[open]") || inBag() || document.querySelector("#drawer-nav.open") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
   const allowed = () => !["track-page", "fam-page", "guide-page"].some(c => document.body.classList.contains(c)) && shop().popup[matchMedia("(max-width:759px)").matches ? "mobile" : "desktop"];
-  /* one window a visit, this one or the offers (offer.js) */
-  const VISIT = "fl-popup-visit", visited = () => { try { return !!window.sessionStorage.getItem(VISIT); } catch { return true; } };
   let timer = 0, popped = false;
   /* offers wait for this one (offer.js): until it is clear that it has nothing to show on this page, or for the whole page once it has */
   const rest = () => { FL.monthlyTurn = false; };
@@ -172,7 +170,7 @@
   function popup(delay) {
     clearTimeout(timer);
     const p = shop() && shop().popup, s = mine(), who = signedIn() ? "member" : "guest";
-    if (popped || !p || !p.on || !shop().open || !("HTMLDialogElement" in window) || !allowed() || !remembers() || visited()) return rest();
+    if (popped || !p || !p.on || !shop().open || !("HTMLDialogElement" in window) || !allowed() || !remembers() || FL.visitWindow.shown()) return rest();
     if (s === undefined) return undefined; /* the account's answer calls again (changed) */
     if (who === "member" && (!s || !p.members || !sums(s, 0).free)) return rest();
     if (quiet(memory(), who === "member" ? s.month : shop().month, who, p.repeat_days)) return rest();
@@ -195,7 +193,7 @@
     document.body.append(d);
     d.showModal();
     popped = FL.monthlyShown = true; rest();
-    try { window.sessionStorage.setItem(VISIT, "1"); } catch { /* visited() already said no */ }
+    FL.visitWindow.mark();
     lsSet(MEMORY, JSON.stringify({ t: Date.now(), month: a.month, who }));
   }
   /* the code as a ticket: its name, what it takes off, its last day and how long is left */

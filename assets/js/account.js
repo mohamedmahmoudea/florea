@@ -34,10 +34,10 @@
   /* ---------- what is kept in step ---------- */
   const bagNow = () => FL.state.cart.slice(0, 30).map(l => l.kind === "custom"
     ? { kind: "custom", qty: Math.min(l.qty, 20), spec: { type: l.spec.type, colors: l.spec.colors || [], occ: l.spec.occ || "", card: l.spec.card || "" } }
-    : Object.assign({ id: l.id, qty: Math.min(l.qty, 20), colors: l.colors || "", card: l.card || "" }, l.photo ? { photo: l.photo } : {}, l.photoLater ? { photoLater: true } : {}));
+    : Object.assign({ id: l.id, qty: Math.min(l.qty, 20), colors: l.colors || "", card: l.card || "" }, l.photo ? { photo: l.photo } : {}, l.photoLater ? { photoLater: true } : {}, l.size ? { size: l.size } : {}, l.cs ? { cs: l.cs } : {}));
   const lineKey = l => JSON.stringify(l.kind === "custom"
     ? ["c", l.spec.type, l.spec.colors || [], l.spec.occ || "", l.spec.card || ""]
-    : ["p", l.id, l.colors || "", l.card || "", l.photo || "", !!l.photoLater]);
+    : ["p", l.id, l.colors || "", l.card || "", l.photo || "", !!l.photoLater, l.size || 0, l.cs ? [l.cs.l, l.cs.w, l.cs.color || "", l.cs.notes || ""] : 0]);
   const copy = l => JSON.parse(JSON.stringify(l));
 
   const mark = kind => {
@@ -274,7 +274,7 @@
     if (orders === "net") return `<p class="muted">${esc(u.aOrdersNet)}</p>`;
     if (!orders.length) return `<p class="muted">${esc(u.aNoOrders)}</p>`;
     return `<ul class="a-orders">${orders.map((o, i) => {
-      const names = o.items.map(it => (ar ? it.name : it.name_en || it.name) + (it.qty > 1 ? ` × ${FL.num(it.qty)}` : ""));
+      const names = o.items.map(it => (ar ? it.name : it.name_en || it.name) + (it.size ? ` (${ar ? it.size.ar : it.size.en || it.size.ar})` : "") + (it.qty > 1 ? ` × ${FL.num(it.qty)}` : ""));
       const what = names.slice(0, 2).join(ar ? "، " : ", ") + (names.length > 2 ? (ar ? "، …" : ", …") : "");
       return `<li class="a-order"><div class="a-order-top"><b><bdi dir="ltr">${esc(o.code)}</bdi></b><span class="chip chip-${esc(o.status)}">${esc(u.aSt[o.status] || o.status_label)}</span></div>
         <small class="muted">${esc(what)}${o.placed_at ? ` · ${esc(u.aPlaced(fmtDay(o.placed_at)))}` : ""}</small>

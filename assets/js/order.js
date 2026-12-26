@@ -3,7 +3,8 @@
    registers the order with the dashboard API, then points that window at WhatsApp. If registration fails or is slow the
    message goes out anyway, marked «اتبعت من غير تسجيل». The customer never sees a technical error and an order is never lost.
    The one exception is an order with a sister shop's code (family.js): only the server can give its price, so without its answer
-   nothing is sent, and the bag says to try again or to take the code off. The same goes for the month's discount (monthly.js). */
+   nothing is sent, and the bag says to try again or to take the code off. The same goes for the month's discount (monthly.js),
+   and for a size the server says can't be ordered: it has run out, so a message sent anyway would promise what isn't there. */
 (() => {
   const FL = window.FL;
   FL.ordersKnowMonthly = true; /* common.js starts the monthly code only when this file can send it */
@@ -40,11 +41,14 @@
 
   const val = id => { const el = FL.$("#" + id); return el ? el.value : ""; };
 
+  /* the chosen size, or the special one in centimetres, as the API reads it: nothing for a product without sizes */
+  FL.sizeItem = l => l.cs ? { custom_size: Object.assign({ length: l.cs.l, width: l.cs.w }, l.cs.color ? { color: l.cs.color } : {}, l.cs.notes ? { notes: l.cs.notes } : {}) } : l.size ? { size_id: l.size } : {};
+
   /* prices are never sent: the server prices every line itself */
   FL.orderPayload = () => {
     const items = FL.state.cart.map(l => l.kind === "custom"
       ? { kind: "custom", qty: 1, spec: { type: l.spec.type, colors: l.spec.colors || [], occ: l.spec.occ || "", card: l.spec.card || "" } }
-      : Object.assign({ kind: "product", product_id: l.id, qty: l.qty }, l.colors ? { colors: l.colors } : {}, l.card ? { card_text: l.card } : {}, l.photo ? { photo: l.photo } : {}));
+      : Object.assign({ kind: "product", product_id: l.id, qty: l.qty }, l.colors ? { colors: l.colors } : {}, l.card ? { card_text: l.card } : {}, l.photo ? { photo: l.photo } : {}, FL.sizeItem(l)));
     const customer = { name: val("c-name").trim(), phone: FL.normPhone(val("c-phone")), governorate: val("c-gov") };
     if (val("c-email").trim()) customer.email = val("c-email").trim();
     if (FL.orderMap()) customer.map_url = FL.orderMap();
@@ -62,6 +66,20 @@
     b.disabled = on;
     if (on) { b.dataset.label = b.textContent; b.textContent = FL.u().sending; } else if (b.dataset.label) b.textContent = b.dataset.label;
   };
+
+  /* the server's words on a size it refused (App\Services\SizeLine and SizeStock), or "" */
+  const sizeRefusal = r => { const e = (r && r.status === 422 && r.json && r.json.errors) || {}, k = Object.keys(e).find(x => /(^|\.)(size_id|custom_size)(\.|$)/.test(x)); return k ? String([].concat(e[k])[0] || "") : ""; };
+  /* the bag is read again against today's sizes, and says what happened above its lines */
+  async function sizeRefused(why) {
+    try {
+      const r = await fetch(window.FLOREA.apiUrl + "/catalog", { cache: "reload" }), c = r.ok ? await r.json() : null;
+      if (c && Array.isArray(c.products) && c.products.length) FL.catalog.products = c.products;
+    } catch { /* what we have stays */ }
+    FL.sanitizeCart();
+    FL.state.note = FL.u().sizeRefused(why);
+    FL.renderCart();
+    const n = FL.$(".bag-msg"); if (n) n.scrollIntoView({ block: "center" });
+  }
 
   let sending = false;
 
@@ -89,6 +107,12 @@
       } catch { code = null; }
       if (code) FL.tellOrder(code, answer.json);
       if (made && FL.accountOrderNote) FL.accountOrderNote(made, code);
+      const noSize = code ? "" : sizeRefusal(answer);
+      if (noSize) {
+        if (w) { try { w.close(); } catch { /* nothing to close */ } }
+        await sizeRefused(noSize);
+        return;
+      }
       if (benefit && !code) {
         if (w) { try { w.close(); } catch { /* nothing to close */ } }
         FL.family.refused(answer);

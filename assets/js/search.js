@@ -83,12 +83,12 @@
 
   /* ---------- UI ---------- */
   function initSearch() {
-    const { $, $$, esc, u, pName, tx, catOf, prodOf, money, small, imgsOf, heartHTML: heart } = FL;
+    const { $, $$, esc, u, pName, tx, catOf, prodOf, small, imgsOf, heartHTML: heart } = FL;
     let dlg = null, mode = "search", opener = null, timer = 0;
 
     const item = p => `<li class="s-item"><a class="s-link" href="${FL.productUrl(p.id)}">
       <img src="${esc(small(imgsOf(p)[0]))}" alt="" width="64" height="80" loading="lazy" onerror="window.FL&&FL.imgFallback(this)">
-      <span class="s-txt"><b>${esc(pName(p))}</b><small>${esc(tx(catOf(p.cat)))}</small><span class="price">${money(p.price)}</span></span></a>${heart(p.id, pName(p))}</li>`;
+      <span class="s-txt"><b>${esc(pName(p))}</b><small>${esc(tx(catOf(p.cat)))}</small><span class="price">${FL.priceHTML(p, { old: false })}</span></span></a>${heart(p.id, pName(p))}</li>`;
 
     const empty = (msg, cta) => `<div class="s-empty"><img src="assets/img/empty-wishlist.svg" alt="" width="160" height="160"><p aria-hidden="true">${esc(msg)}</p>${cta ? `<a class="btn btn-dark" href="${FL.home("#shop")}">${esc(u().emptyCta)}</a>` : ""}</div>`;
 

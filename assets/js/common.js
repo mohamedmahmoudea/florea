@@ -68,9 +68,11 @@
   };
   /* the bag and the order form are one drawer: the checkout begins when the form is first touched, once a page until that bag is ordered */
   let checkingOut = false;
-  const tellCheckout = () => { if (checkingOut || !state.cart.length) return; checkingOut = true; tell("checkout", state.cart.map(l => ({ id: l.id, qty: l.qty }))); };
+  /* a line with a size says its own price (null: priced on WhatsApp); every other line is the product at its price, as before */
+  const told = l => Object.assign({ id: l.id, qty: l.qty }, l.size || l.cs ? { price: linePrice(l), size: l.cs ? u().special : sName(sizeOf(prodOf(l.id), l.size)) } : {});
+  const tellCheckout = () => { if (checkingOut || !state.cart.length) return; checkingOut = true; tell("checkout", state.cart.map(told)); };
   /* order.js: the server has registered it. Called before the bag is emptied and before the page may leave for WhatsApp */
-  const tellOrder = (code, json) => { checkingOut = false; tell("bought", code, state.cart.map(l => ({ id: l.id, qty: l.qty })), (json.items_total || 0) - (json.family_discount || 0) - (json.monthly_discount || 0)); };
+  const tellOrder = (code, json) => { checkingOut = false; tell("bought", code, state.cart.map(told), (json.items_total || 0) - (json.family_discount || 0) - (json.monthly_discount || 0)); };
 
   /* ---------- i18n ---------- */
   const BRAND = window.FLOREA.brand;
@@ -145,7 +147,10 @@
   const FAMILIES = { "crochet-all": ["winter", "bags", "books", "shawls", "plush", "crochet"], "gifts-all": ["gift-boxes", "frames", "pots", "lamps"] };
   const AR = {}; // filled from the HTML on load
   const UI = {
-    ar: { all: "الكل", allGifts: "كل الهدايا", sortBest: "ترشيحاتنا", sortNew: "الجديد الأول", sortLow: "السعر من الأقل", sortHigh: "السعر من الأعلى", more: n => `اعرض هدايا كمان (فاضل ${Number(n).toLocaleString("ar-EG")})`, best: "الأكثر طلباً", isNew: "جديد", quick: "أضف للشنطة", added: "اتضافت للشنطة 🤍", empty: "الشنطة لسه فاضية", emptyCta: "اختار هدية",
+    ar: { size: "المقاس", sizeRefused: why => `${why} ماتبعتش حاجة. راجع الشنطة وابعت الطلب تاني.`, special: "مقاس خاص", csColor: "اللون", csNotes: "ملاحظات", from: "يبدأ من", pickSize: "اختار المقاس", sizeOut: "المقاس ده مش متوفر دلوقتي. شيله أو اختار مقاس تاني.",
+      few: n => n < 1 ? "المقاس ده مش متوفر دلوقتي." : n === 1 ? "باقي واحدة بس من المقاس ده." : `باقي ${Number(n).toLocaleString("ar-EG")} بس من المقاس ده.`, csPriceNote: "سعر المقاس الخاص هنبعته لك على واتساب بعد ما نشوف التفاصيل.",
+      dims: { units: { cm: "سم", mm: "مم", m: "متر" }, long: { l: "الطول", w: "العرض", h: "الارتفاع", d: "القطر" }, d: "قطر", row: (a, b, unit) => b === null ? `${a} ${unit}` : `من ${a} إلى ${b} ${unit}` },
+      all: "الكل", allGifts: "كل الهدايا", sortBest: "ترشيحاتنا", sortNew: "الجديد الأول", sortLow: "السعر من الأقل", sortHigh: "السعر من الأعلى", more: n => `اعرض هدايا كمان (فاضل ${Number(n).toLocaleString("ar-EG")})`, best: "الأكثر طلباً", isNew: "جديد", quick: "أضف للشنطة", added: "اتضافت للشنطة 🤍", empty: "الشنطة لسه فاضية", emptyCta: "اختار هدية",
       deposit: p => `العربون (${Number(p).toLocaleString("ar-EG")}٪)`, colors: "الألوان", card: "الكارت", remove: "شيل", copied: "اتنسخ الطلب، ابعته لنا على انستجرام", copyFail: "ماقدرناش ننسخ الطلب تلقائي. انسخ النص اللي تحت بإيدك وابعته لنا على انستجرام.",
       searchTitle: "دوّر على هديتك", favTitle: "مفضّلتك", close: "اقفل", favItem: "المفضّلة",
       searchPh: "اكتب اسم هدية أو وصفها", searchHint: "اكتب كلمة أو اتنين، زي «توليب» أو «ميدالية»، وهنوريك الهدايا المناسبة.",
@@ -181,7 +186,10 @@
         ["أقدر أحط صوري في الهدية؟", "أيوه، في البراويز وبوكيهات الصور. ارفع الصورة من صفحة المنتج أو ابعتها على واتساب بعد الطلب.", "flowers"],
         ["إزاي أتابع طلبي؟", "من صفحة «تتبّع طلبك» بكود الطلب ورقم الموبايل اللي طلبت بيه."]
       ] },
-    en: { all: "All", allGifts: "All gifts", more: n => `Show more gifts (${n} left)`, sortBest: "Featured", sortNew: "Newest first", sortLow: "Price: low to high", sortHigh: "Price: high to low", best: "Most loved", isNew: "New", quick: "Add to bag", added: "Added to your bag 🤍", empty: "Your bag is empty", emptyCta: "Find a gift",
+    en: { size: "Size", sizeRefused: () => "One of the sizes in your bag can't be ordered right now, and nothing was sent. Please check your bag and send the order again.", special: "Custom size", csColor: "Colour", csNotes: "Notes", from: "From", pickSize: "Choose the size", sizeOut: "This size isn't available right now. Remove it or choose another one.",
+      few: n => n < 1 ? "This size isn't available right now." : `Only ${n} left in this size.`, csPriceNote: "We send the price of the custom size on WhatsApp once we see the details.",
+      dims: { units: { cm: "cm", mm: "mm", m: "m" }, long: { l: "Length", w: "Width", h: "Height", d: "Diameter" }, d: "diameter", row: (a, b, unit) => b === null ? `${a} ${unit}` : `${a} to ${b} ${unit}` },
+      all: "All", allGifts: "All gifts", more: n => `Show more gifts (${n} left)`, sortBest: "Featured", sortNew: "Newest first", sortLow: "Price: low to high", sortHigh: "Price: high to low", best: "Most loved", isNew: "New", quick: "Add to bag", added: "Added to your bag 🤍", empty: "Your bag is empty", emptyCta: "Find a gift",
       deposit: p => `Deposit (${p}%)`, colors: "Colours", card: "Card", remove: "Remove", copied: "Order copied. Send it to us on Instagram", copyFail: "We couldn't copy your order automatically. Copy the text below yourself and send it to us on Instagram.",
       searchTitle: "Find your gift", favTitle: "Your favourites", close: "Close", favItem: "Favourite",
       searchPh: "Type a gift name or description", searchHint: "Type a word or two, like “tulip” or “medal”, and we'll show matching gifts.",
@@ -262,9 +270,56 @@
     if (!FL.catalog.products.length) return; /* the bare catalog of track.html knows no products: never empty the bag from it */
     const before = state.cart.length;
     state.cart = state.cart.filter(l => l && typeof l === "object" && Number.isFinite(l.qty) && l.qty >= 1 &&
-      (l.kind === "custom" ? l.spec && typeof l.spec === "object" && catOf(l.spec.type) : prodOf(l.id)));
+      (l.kind === "custom" ? l.spec && typeof l.spec === "object" && catOf(l.spec.type) : prodOf(l.id) && sizeFits(l)));
     if (state.cart.length !== before) save();
   }
+  /* ---------- sizes («المقاسات والأسعار») ----------
+     A product that comes in sizes carries `sizes` (each with its price, measures and whether it can be ordered); one that can be made to
+     measure carries `customSize`. Both are absent otherwise, and then everything below answers as if sizes did not exist.
+     A bag line keeps `size` (the size's id) or `cs` {l, w, color, notes}, a special size in centimetres */
+  const sizesOf = p => p && Array.isArray(p.sizes) && p.sizes.length ? p.sizes : null;
+  const sizeOf = (p, id) => (sizesOf(p) || []).find(s => s.id === id);
+  const sName = s => s ? (L() === "ar" ? s.ar : s.en || s.ar) : "";
+  const readySize = p => (sizesOf(p) || []).find(s => s.def && s.ok);
+  const DIMS = ["l", "w", "h", "d"], span = v => v.length > 1 && v[1] !== v[0] ? `${v[0]}–${v[1]}` : String(v[0]);
+  const dimsIn = d => DIMS.filter(k => d && Array.isArray(d[k]) && d[k].length);
+  /* "25–30 × 15 سم، قطر 20 سم". Same words as App\Support\Dimensions::text() and rows(), which write them on the order */
+  const dimsText = d => {
+    const t = u().dims, unit = t.units[(d && d.unit) || "cm"], flat = dimsIn(d).filter(k => k !== "d"), out = [];
+    if (flat.length) out.push(`${flat.map(k => span(d[k])).join(" × ")} ${unit}`);
+    if (dimsIn(d).includes("d")) out.push(`${t.d} ${span(d.d)} ${unit}`);
+    return out.join(L() === "ar" ? "، " : ", ");
+  };
+  /* the labelled rows of the product page: [["الطول", "من 25 إلى 30 سم"], …] */
+  const dimsRows = d => dimsIn(d).map(k => [u().dims.long[k], u().dims.row(d[k][0], d[k].length > 1 && d[k][1] !== d[k][0] ? d[k][1] : null, u().dims.units[d.unit || "cm"])]);
+  /* the price of a special size, the same sum as App\Support\CustomSize::price(); null when the shop prices it on WhatsApp */
+  const areaPrice = (c, l, w) => c && c.mode === "area" ? Math.max(1, Math.max(c.min || 0, Math.ceil(+(l * w * (c.per || 0) / 10000).toFixed(6))) + (c.extra || 0)) : null;
+  const csFits = (c, cs) => !!c && !!cs && [["l", "minL", "maxL"], ["w", "minW", "maxW"]].every(([k, min, max]) => Number.isFinite(cs[k]) && cs[k] > 0 && cs[k] >= (c[min] || 0) && cs[k] <= (c[max] || 1000));
+  /* a saved line that no longer says which piece it is (its size is gone, or the product has sizes since) leaves the bag, like a missing product */
+  const sizeFits = l => { const p = prodOf(l.id); return l.cs ? csFits(p.customSize, l.cs) : sizesOf(p) ? !!sizeOf(p, l.size) : !l.size; };
+  const linePrice = l => { if (l.kind === "custom") return null; const p = prodOf(l.id); return l.cs ? areaPrice(p.customSize, l.cs.l, l.cs.w) : l.size ? sizeOf(p, l.size).price : p.price; };
+  /* what the line says about its size, in the bag and in the message: [] for a product without sizes */
+  const sizeLines = l => {
+    if (l.cs) return [`${u().special}: ${dimsText({ l: [l.cs.l], w: [l.cs.w] })}`, l.cs.color ? `${u().csColor}: ${l.cs.color}` : "", l.cs.notes ? `${u().csNotes}: ${l.cs.notes}` : ""].filter(Boolean);
+    const s = l.size && sizeOf(prodOf(l.id), l.size), d = s && dimsText(s.dims);
+    return s ? [`${u().size}: ${sName(s)}${d ? ` (${d})` : ""}`] : [];
+  };
+  /* one size can be in several lines (other colours): together they can't pass what is ready */
+  const bagged = (id, size) => state.cart.reduce((a, l) => a + (l.id === id && l.size === size ? l.qty : 0), 0);
+  const sizeLeft = l => { const s = l.size && sizeOf(prodOf(l.id), l.size); return s && Number.isFinite(s.stock) ? s.stock - bagged(l.id, l.size) : Infinity; };
+  const sizeTrouble = l => { const s = l.size && sizeOf(prodOf(l.id), l.size); return !s ? "" : !s.ok ? u().sizeOut : sizeLeft(l) < 0 ? u().few(s.stock) : ""; };
+  /* what a card says: the price, or «يبدأ من …» / the range when the sizes differ. both: the product page's Latin and Arabic digits */
+  const priceHTML = (p, { old = true, both = false } = {}) => {
+    const one = both ? priceBoth : money, was = old && p.old ? `<s>${money(p.old)}</s>` : "", all = sizesOf(p);
+    if (!all) return one(p.price) + was;
+    const open = all.filter(s => s.ok), prices = (open.length ? open : all).map(s => s.price), low = Math.min(...prices), high = Math.max(...prices);
+    if (low === high) return one(p.price) + was;
+    if (p.priceView !== "range") return `<small class="from">${u().from}</small> ${one(p.price)}${was}`;
+    const n = x => Number(x).toLocaleString("en-US");
+    if (L() === "en") return `<bdi class="range">${moneyText(low)} – ${n(high)}</bdi>`;
+    return both ? `<bdi class="range">${n(low)} – ${n(high)} ج.م. <small aria-hidden="true">(${num(low)} – ${num(high)})</small></bdi>` : `<bdi class="range">${num(low)} – ${moneyText(high)}</bdi>`;
+  };
+
   /* a missing product photo falls back to the placeholder, once */
   const imgFallback = img => {
     if (img.dataset.fb) return;
@@ -299,7 +354,8 @@
   const heartHTML = (id, name) => `<button class="fav" type="button" data-fav="${esc(id)}" aria-pressed="${FL.isFav ? FL.isFav(id) : false}" aria-label="${esc(u().favItem + ": " + name)}"><svg viewBox="0 0 24 24"><path d="M12 20 4.7 13C-1 7 6 2 12 8c6-6 13-1 7.3 5Z"/></svg></button>`;
 
   /* the add-to-bag button of a card */
-  const quickHTML = p => `<button class="quick" type="button" data-add="${p.id}" aria-label="${esc(u().quick + ": " + pName(p))}" title="${esc(u().quick)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1.6 13H3.4ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8M12 12v5m-2.5-2.5h5"/></svg></button>`;
+  const quickWord = p => sizesOf(p) && !readySize(p) ? u().pickSize : u().quick;
+  const quickHTML = p => `<button class="quick" type="button" data-add="${p.id}" aria-label="${esc(quickWord(p) + ": " + pName(p))}" title="${esc(quickWord(p))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1.6 13H3.4ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8M12 12v5m-2.5-2.5h5"/></svg></button>`;
 
   /* product card. variant: "" (grid, related), "big" (most-loved rail, arch photo), "feat" (wide desktop tile).
      The add button sits in the text row so it never covers the photo; the heart is on the photo's inline-end corner. */
@@ -315,7 +371,7 @@
         <div class="card-body">
           <span class="card-cat">${esc(tx(catOf(p.cat)))}</span>
           <h3><a href="${productUrl(p.id)}">${esc(pName(p))}</a></h3>
-          <div class="card-buy"><span class="price">${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ""}</span>
+          <div class="card-buy"><span class="price">${priceHTML(p)}</span>
             ${quickHTML(p)}</div>
         </div>
       </article>`;
@@ -385,12 +441,20 @@
   }
 
   /* ---------- cart ---------- */
+  /* extra: {photo, photoLater, size, cs}. A product in sizes added without one takes its default size, or opens its page to choose.
+     true when it went in the bag */
   function addToCart(id, qty, colors = "", card = "", extra = {}) {
-    const ex = state.cart.find(l => l.kind !== "custom" && l.id === id && l.colors === colors && l.card === card && l.photo === extra.photo && !!l.photoLater === !!extra.photoLater);
+    const p = prodOf(id), cs = extra.cs, size = cs || !sizesOf(p) ? undefined : extra.size || (readySize(p) || {}).id;
+    if (sizesOf(p) && !cs && !size) { if (!FL.askSize || !FL.askSize(id)) location.href = productUrl(id) + "#sizes"; return false; }
+    if (size && sizeLeft({ id, size }) < qty) { toast(u().few(sizeOf(p, size).stock)); return false; }
+    const same = x => JSON.stringify(x ? [x.l, x.w, x.color, x.notes] : 0);
+    const ex = state.cart.find(l => l.kind !== "custom" && l.id === id && l.colors === colors && l.card === card && l.photo === extra.photo && !!l.photoLater === !!extra.photoLater && l.size === size && same(l.cs) === same(cs));
+    const line = Object.assign({ id, qty, colors, card }, extra.photo ? { photo: extra.photo } : {}, extra.photoLater ? { photoLater: true } : {}, size ? { size } : {}, cs ? { cs } : {});
     state.done = null;
-    if (ex) ex.qty += qty; else state.cart.push(Object.assign({ id, qty, colors, card }, extra.photo ? { photo: extra.photo } : {}, extra.photoLater ? { photoLater: true } : {}));
-    save(); renderCart(); toast(u().added); tell("added", id, qty);
+    if (ex) ex.qty += qty; else state.cart.push(line);
+    save(); renderCart(); toast(u().added); tell("added", id, qty, ...(size || cs ? [told(line)] : []));
     const c = $("#cart-count"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+    return true;
   }
   /* a custom design joins the bag as one line with no price (it is quoted on WhatsApp) */
   function addCustom(spec) {
@@ -399,10 +463,12 @@
     save(); renderCart(); toast(u().added);
   }
   const isCustom = l => l.kind === "custom";
+  /* no price yet: a custom design, or a special size the shop prices on WhatsApp */
+  const isPending = l => linePrice(l) === null;
   /* spec stores Arabic colour/occasion names (the dashboard reads them); show them in the current language */
   const colorLabel = n => { const c = COLORS.find(x => x.ar === n); return c ? tx(c) : n; };
   const occLabel = n => { const o = FL.catalog.occasions.find(x => x.ar === n); return o ? tx(o) : n; };
-  const itemsTotal = () => state.cart.reduce((a, l) => a + (isCustom(l) ? 0 : prodOf(l.id).price * l.qty), 0);
+  const itemsTotal = () => state.cart.reduce((a, l) => a + (linePrice(l) || 0) * l.qty, 0);
   function renderCart() {
     const n = state.cart.reduce((a, l) => a + l.qty, 0);
     const cc = $("#cart-count"); cc.hidden = !n; cc.textContent = num(n);
@@ -423,19 +489,20 @@
           <div><h3>${u().custom}: ${esc(tx(catOf(sp.type)))}</h3>${bits.map(b => `<small>${b}</small>`).join("")}</div>
           <div style="text-align:end"><span class="price pending">${u().pricePending}</span><br><button class="rm" type="button" data-rm="${i}">${u().remove}</button></div></div>`;
         }
-        const p = prodOf(l.id);
-        return `<div class="line"><img src="${small(imgsOf(p)[0])}" alt="" width="76" height="92" onerror="window.FL&&FL.imgFallback(this)">
-          <div><h3>${esc(pName(p))}</h3>
+        const p = prodOf(l.id), s = sizeOf(p, l.size), trouble = sizeTrouble(l);
+        return `<div class="line"><img src="${small((s && s.images && s.images[0]) || imgsOf(p)[0])}" alt="" width="76" height="92" onerror="window.FL&&FL.imgFallback(this)">
+          <div><h3>${esc(pName(p))}</h3>${sizeLines(l).map(x => `<small><bdi>${esc(x)}</bdi></small>`).join("")}${trouble ? `<small class="line-bad">${esc(trouble)}</small>` : ""}
             ${l.colors ? `<small>${u().colors}: ${esc(l.colors)}</small>` : ""}${l.card ? `<small>${u().card}: «${esc(l.card)}»</small>` : ""}${l.photo ? `<small>${u().photoLine} ✓</small>` : l.photoLater ? `<small>${u().photoLater}</small>` : ""}
-            <div class="qty"><button type="button" data-dec="${i}" aria-label="${u().dec}">−</button><output>${num(l.qty)}</output><button type="button" data-inc="${i}" aria-label="${u().inc}">+</button></div></div>
-          <div style="text-align:end"><span class="price">${money(p.price * l.qty)}</span><br><button class="rm" type="button" data-rm="${i}">${u().remove}</button></div></div>`;
+            <div class="qty"><button type="button" data-dec="${i}" aria-label="${u().dec}">−</button><output>${num(l.qty)}</output><button type="button" data-inc="${i}" aria-label="${u().inc}"${sizeLeft(l) < 1 ? " disabled" : ""}>+</button></div></div>
+          <div style="text-align:end">${isPending(l) ? `<span class="price pending">${u().pricePending}</span>` : `<span class="price">${money(linePrice(l) * l.qty)}</span>`}<br><button class="rm" type="button" data-rm="${i}">${u().remove}</button></div></div>`;
       }).join("");
       $("#cart-form").hidden = false;
-      const total = itemsTotal(), pct = FL.catalog.settings.depositPercent, hasCustom = state.cart.some(isCustom);
+      const total = itemsTotal(), pct = FL.catalog.settings.depositPercent, hasCustom = state.cart.some(isPending);
       $("#c-total").innerHTML = total || !hasCustom ? money(total) + (hasCustom ? ` <small>+ ${u().pricePending}</small>` : "") : u().pricePending;
       $("#c-dep-label").textContent = u().deposit(pct);
       $("#c-dep").innerHTML = total || !hasCustom ? money(FL.deposit(total, pct)) : "—";
     }
+    if (state.note) { lines.insertAdjacentHTML("afterbegin", `<p class="bag-msg" role="alert">${esc(state.note)}</p>`); state.note = ""; } /* why the last order did not go; gone with the next change */
     if (FL.family) FL.family.cart(); /* a sister shop's code: its line and the total after it */
     if (FL.monthly) FL.monthly.cart(); /* the month's discount: the same, and never with the other */
     $$("[data-inc]").forEach(b => b.onclick = () => { state.cart[b.dataset.inc].qty++; save(); renderCart(); });
@@ -451,7 +518,7 @@
   /* opts: {code} for a registered order, {unregistered:true} when the order could not be registered and is sent anyway.
      family: {lines, total, deposit} of an order registered with a sister shop's code or the month's discount, from the server's answer */
   function orderText(opts = {}) {
-    const ar = L() === "ar", total = itemsTotal(), hasCustom = state.cart.some(isCustom), pct = FL.catalog.settings.depositPercent;
+    const ar = L() === "ar", total = itemsTotal(), hasCustom = state.cart.some(isPending), pct = FL.catalog.settings.depositPercent;
     const out = [];
     if (opts.code) out.push(`${u().orderNo(opts.code)} 🤍`);
     out.push(ar ? `أهلاً ${brandName()} 🤍 عايز/ة أطلب:` : `Hi ${brandName()} 🤍 I'd like to order:`, "");
@@ -465,13 +532,14 @@
         return;
       }
       const p = prodOf(l.id);
-      out.push(`• ${pName(p)} × ${l.qty} — ${moneyText(p.price * l.qty)}`);
+      out.push(`• ${pName(p)} × ${l.qty} — ${isPending(l) ? u().pricePending : moneyText(linePrice(l) * l.qty)}`, ...sizeLines(l).map(x => `   ${x}`));
       if (l.colors) out.push(`   ${u().colors}: ${l.colors}`);
       if (l.card) out.push(`   ${u().card}: «${l.card}»`);
       if (l.photoLater || (opts.unregistered && l.photo)) out.push(`   ${u().photoLine}: ${u().photoLater}`);
     });
     if (total || !hasCustom) out.push("", ...(opts.family ? opts.family.lines : []), `${ar ? "الإجمالي" : "Total"}: ${moneyText(opts.family ? opts.family.total : total)}`, `${u().deposit(pct)}: ${moneyText(opts.family ? opts.family.deposit : FL.deposit(total, pct))}`);
-    if (hasCustom) out.push("", u().priceNote);
+    if (state.cart.some(isCustom)) out.push("", u().priceNote);
+    if (state.cart.some(l => l.cs && isPending(l))) out.push("", u().csPriceNote);
     out.push("");
     out.push(`${ar ? "الاسم" : "Name"}: ${$("#c-name").value.trim()}`);
     out.push(`${ar ? "الموبايل" : "Mobile"}: ${normPhone($("#c-phone").value)}`); /* Latin digits so WhatsApp turns it into a link */
@@ -491,6 +559,9 @@
   const emailOk = v => v.length <= 190 && /^[^\s@<>()[\],;:"\\]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(v);
   const phoneOk = v => /^(?:\+?20|0020|0)?1[0125]\d{8}$/.test(normPhone(v));
   function validCart() {
+    /* a size that ran out since it was put in the bag: said here, before the server has to refuse the order */
+    const short = state.cart.find(l => !isCustom(l) && sizeTrouble(l));
+    if (short) { renderCart(); toast(`${pName(prodOf(short.id))}: ${sizeTrouble(short)}`); $(".line-bad")?.scrollIntoView({ block: "center" }); return false; }
     let first = null, phoneBad = false;
     ["#c-name", "#c-phone", "#c-gov"].forEach(s => {
       const el = $(s), empty = !el.value.trim(), bad = empty || (s === "#c-phone" && !phoneOk(el.value));
@@ -634,6 +705,6 @@
     render();
   }
 
-  Object.assign(window.FL, { loadFamily, tell, tellOrder, FAMILY_CODE, sanitizeCart, itemsTotal, isCustom, addCustom, showCopyFallback, normPhone, phoneOk, emailOk, lsGet, lsSet, BEHIND, num, $, $$, IMG, small, srcset, esc, EN, AR, UI, COLORS, state, L, u, tx, pName, catOf, prodOf, money, moneyText, priceBoth, brandName, BRAND, SLOGAN, GROUPS, FAMILIES, waLink, igLink, save, toast,
+  Object.assign(window.FL, { loadFamily, tell, tellOrder, FAMILY_CODE, sanitizeCart, itemsTotal, isCustom, isPending, linePrice, sizesOf, sizeOf, sName, dimsText, dimsRows, areaPrice, csFits, bagged, priceHTML, addCustom, showCopyFallback, normPhone, phoneOk, emailOk, lsGet, lsSet, BEHIND, num, $, $$, IMG, small, srcset, esc, EN, AR, UI, COLORS, state, L, u, tx, pName, catOf, prodOf, money, moneyText, priceBoth, brandName, BRAND, SLOGAN, GROUPS, FAMILIES, waLink, igLink, save, toast,
     MONTHS, productUrl, home, altOf, imgsOf, heartHTML, quickHTML, cardHTML, bindCards, catUrl, addAlt, applyI18n, addToCart, renderCart, orderText, validCart, openCart, closeCart, renderPromo, renderGov, myOrders, rememberOrder, initCommon, imgFallback, showLoadError });
 })();

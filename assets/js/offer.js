@@ -14,9 +14,11 @@
   const FL = window.FL, KEY = "fl-offer", SEEN = "fl-offer-seen", WEEK = 7 * 864e5, WAIT = 9000;
   const DEFAULTS = { on: true, style: "photo", product: "set-rose-letter", title: { ar: "", en: "" }, items: [], cta: { ar: "", en: "" }, link: "", start: null, end: null, version: "" };
   const T = {
-    ar: { title: "بوكيه ومعاه حرفها", text: (p, o) => `بوكيه وسط وميدالية بأول حرف من اسمها بـ${p} جنيه بدل ${o}.`, cta: "شوف الباكدج", text2: (p, o) => `بـ${p} جنيه بدل ${o}.`, see: "شوفه", line: (p, o) => `${p} ج بدل ${o}` },
-    en: { title: "A bouquet with her letter", text: (p, o) => `A medium bouquet and a keyring with the first letter of her name, EGP ${p} instead of EGP ${o}.`, cta: "See the set", text2: (p, o) => `EGP ${p} instead of EGP ${o}.`, see: "See it", line: (p, o) => `EGP ${p} instead of ${o}` }
+    ar: { title: "بوكيه ومعاه حرفها", text: (p, o) => `بوكيه وسط وميدالية بأول حرف من اسمها بـ${p} جنيه بدل ${o}.`, cta: "شوف الباكدج", text2: (p, o, s) => `${s ? "يبدأ من " : "بـ"}${p} جنيه بدل ${o}.`, see: "شوفه", line: (p, o, s) => `${s ? "من " : ""}${p} ج بدل ${o}` },
+    en: { title: "A bouquet with her letter", text: (p, o) => `A medium bouquet and a keyring with the first letter of her name, EGP ${p} instead of EGP ${o}.`, cta: "See the set", text2: (p, o, s) => `${s ? "From " : ""}EGP ${p} instead of EGP ${o}.`, see: "See it", line: (p, o, s) => `${s ? "from " : ""}EGP ${p} instead of ${o}` }
   };
+  /* its sizes have other prices: the one said here is where it starts */
+  const sized = p => !!p.sizes && p.sizes.some(s => s.ok && s.price > p.price);
   const get = k => { try { return window.localStorage.getItem(k); } catch { return null; } };
   const put = (k, v) => { try { window.localStorage.setItem(k, v); } catch { /* seen() already said no */ } };
   const popup = () => Object.assign({}, DEFAULTS, (FL.catalog && FL.catalog.settings && FL.catalog.settings.popup) || {});
@@ -44,7 +46,7 @@
     /* everything here comes from the product: its name, photo, price and old price */
     const t = T[FL.L()], img = FL.imgsOf(prod)[0], isSet = p.product === DEFAULTS.product;
     const title = isSet ? t.title : FL.pName(prod);
-    const text = (isSet ? t.text : t.text2)(FL.num(prod.price), FL.num(prod.old));
+    const text = (isSet ? t.text : t.text2)(FL.num(prod.price), FL.num(prod.old), sized(prod));
     d.className = "offer";
     d.innerHTML = `<div class="offer-ph"><img src="${img}" alt="${FL.esc(FL.altOf(prod))}" width="800" height="1000" onerror="window.FL&&FL.imgFallback(this)"></div>
       <div class="offer-body"><h2 id="offer-title">${FL.esc(title)}</h2><p>${FL.esc(text)}</p><a class="btn btn-dark" href="${FL.productUrl(prod.id)}">${FL.esc(isSet ? t.cta : t.see)}</a></div>${closeBtn()}`;
@@ -59,7 +61,7 @@
     d.className = "offer offer-list";
     d.innerHTML = `<div class="ol-head"><img class="ol-logo logo-ar" src="assets/img/logo/ar.svg" width="1255" height="802" alt="${FL.esc(FL.BRAND.ar)}"><img class="ol-logo logo-en" src="assets/img/logo/en.svg" width="685" height="191" alt="${FL.esc(FL.BRAND.en)}">
         <h2 id="offer-title">${FL.esc(title)}</h2></div>
-      <ul class="ol-lines">${offers.map(x => `<li><a href="${FL.productUrl(x.id)}"><b>${FL.esc(FL.pName(x))}</b><span>${FL.esc(t.line(FL.num(x.price), FL.num(x.old)))}</span></a></li>`).join("")}</ul>
+      <ul class="ol-lines">${offers.map(x => `<li><a href="${FL.productUrl(x.id)}"><b>${FL.esc(FL.pName(x))}</b><span>${FL.esc(t.line(FL.num(x.price), FL.num(x.old), sized(x)))}</span></a></li>`).join("")}</ul>
       ${p.link && cta ? `<div class="ol-cta"><a class="btn btn-dark" href="${FL.esc(href(p.link))}">${FL.esc(cta)}</a></div>` : ""}${closeBtn()}`;
     return true;
   }

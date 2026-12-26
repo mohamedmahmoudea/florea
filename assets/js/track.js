@@ -82,6 +82,13 @@
     return `<p class="track-bal">${esc(tt.left)}: <b>${money(r.balance)}</b></p>`;
   }
 
+  /* the size as it was when the order was placed */
+  const sizeHTML = s => {
+    if (!s) return "";
+    const name = L() === "en" ? s.en || s.ar : s.ar, dims = L() === "en" ? s.dimsEn : s.dimsAr;
+    return `<small class="muted">${esc(FL.u().size)}: ${esc(name)}${dims ? ` <bdi>(${esc(dims)})</bdi>` : ""}</small>`;
+  };
+
   function renderResult() {
     const box = $("#t-result");
     box.hidden = !result;
@@ -100,7 +107,7 @@
       ${ENDED.includes(r.status) ? `<p class="track-note">${esc(r.status === "cancelled" ? tt.cancelled : tt.returned)}</p>` : ""}
       ${timeline(r)}
       <h3>${esc(tt.items)}</h3>
-      <ul class="track-items">${r.items.map(i => `<li>${esc(L() === "en" && i.name_en ? i.name_en : i.name)}${i.qty > 1 ? ` <bdi>× ${esc(num(i.qty))}</bdi>` : ""}</li>`).join("")}</ul>
+      <ul class="track-items">${r.items.map(i => `<li>${esc(L() === "en" && i.name_en ? i.name_en : i.name)}${i.qty > 1 ? ` <bdi>× ${esc(num(i.qty))}</bdi>` : ""}${sizeHTML(i.size)}</li>`).join("")}</ul>
       ${monthlyLine(r.monthly)}${ENDED.includes(r.status) ? "" : balanceLine(r)}`;
     if (r.family) FL.loadFamily().then(f => { if (result === r) f.codes(box, r.family); }).catch(() => { /* the order itself is on the page */ });
   }

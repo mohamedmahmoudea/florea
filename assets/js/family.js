@@ -36,7 +36,9 @@
   const shopOf = id => (data && data.shops.find(s => s.id === id)) || null;
   const nameOf = id => tr((shopOf(id) || {}).name);
   const out = (url, where) => `${url}${url.includes("?") ? "&" : "?"}utm_source=family&utm_medium=${where}&utm_campaign=${ME}`;
-  const priceHTML = p => p.price === null ? `<span class="price pending">${esc(t().ask)}</span>` : `<span class="price">${money(p.price)}${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}</span>`;
+  const ownSized = p => p.shop === ME && FL.sizesOf && FL.sizesOf(FL.prodOf(p.id)); /* this store's own piece in sizes: «يبدأ من» */
+  const fromWord = p => (ownSized(p) || []).some(s => s.price !== p.price) ? FL.u().from + " " : "";
+  const priceHTML = p => ownSized(p) ? `<span class="price">${FL.priceHTML(FL.prodOf(p.id))}</span>` : p.price === null ? `<span class="price pending">${esc(t().ask)}</span>` : `<span class="price">${money(p.price)}${p.old_price ? `<s>${money(p.old_price)}</s>` : ""}</span>`;
   const goHTML = (shop, p, where, cls = "btn btn-outline") => `<a class="${cls} fam-go" href="${esc(out(tr(p.url), where))}" target="_blank" rel="noopener" aria-label="${esc(`${t().see(nameOf(shop))}: ${tr(p.title)} (${t().newTab})`)}">${esc(t().see(nameOf(shop)))}</a>`;
   const imgHTML = (p, sizes = 'width="800" height="1000"') => `<img src="${esc(p.image)}" alt="${esc(tr(p.title))}" loading="lazy" ${sizes} referrerpolicy="no-referrer" onerror="window.FL&&FL.imgFallback(this)">`;
   const cardHTML = ({ shop, product: p }, where) => `<article class="card fam-card"><div class="card-media"><div class="card-img">${imgHTML(p)}</div><span class="badge fam-badge">${esc(t().mark)}</span></div>
@@ -395,7 +397,7 @@
         area.setAttribute("points", g.hit.map(q => q.join(",")).join(" "));
         const dot = make("button", "fam-dot" + (here ? " here" : ""), here ? `<span>${esc(t().here)}</span>` : "");
         dot.type = "button"; dot.setAttribute("aria-haspopup", "dialog");
-        dot.setAttribute("aria-label", [tr(p.title), p.price === null ? t().ask : moneyText(p.price), p.shop === ME ? t().ours : nameOf(p.shop), here ? t().here : ""].filter(Boolean).join(L() === "ar" ? "، " : ", "));
+        dot.setAttribute("aria-label", [tr(p.title), p.price === null ? t().ask : fromWord(p) + moneyText(p.price), p.shop === ME ? t().ours : nameOf(p.shop), here ? t().here : ""].filter(Boolean).join(L() === "ar" ? "، " : ", "));
         Object.assign(dot.style, { left: pc(g.spot[0]), top: pc(g.spot[1]) });
         [area, dot].forEach(e => {
           e.addEventListener("pointerenter", v => { if (v.pointerType === "mouse" && !pop.open) { turns.arm(); hot(item); } });
@@ -432,7 +434,7 @@
       shine.style.cssText = item.layer.style.cssText;
       shine.style.webkitMaskImage = shine.style.maskImage = `url("${item.layer.currentSrc || item.layer.src}")`;
       item.layer.after(shine);
-      tag.innerHTML = `<b>${esc(tr(p.title))}</b><span>${p.price === null ? esc(t().ask) : money(p.price)}</span>`;
+      tag.innerHTML = `<b>${esc(tr(p.title))}</b><span>${p.price === null ? esc(t().ask) : fromWord(p) + money(p.price)}</span>`;
       tag.style.left = tag.style.top = "0";
       const at = tagAt({ W, H, w: tag.offsetWidth, h: tag.offsetHeight, poly: g.hit.map(px), at: px(g.spot), dots: moments[turns.at].items.flatMap(x => { const [a, b] = px(x.g.spot); return x.dot.matches(".here") ? [[a, b], [a - 34, b + 27], [a, b + 27], [a + 34, b + 27]] : [[a, b]]; }) });
       tag.style.left = at.x + "px"; tag.style.top = at.y + "px"; tag.classList.add("on");
@@ -577,7 +579,7 @@
   const expired = x => { try { return JSON.parse(atob(x.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000 < Date.now(); } catch { return true; } };
   if (token && (!FL.FAMILY_CODE.test(token) || expired(token))) { token = ""; lsSet(KEY, ""); }
   const keep = v => { token = v; asked = ""; quote = null; lsSet(KEY, v); };
-  const lines = () => FL.state.cart.filter(l => !FL.isCustom(l)).map(l => ({ product_id: l.id, qty: l.qty }));
+  const lines = () => FL.state.cart.filter(l => !FL.isCustom(l)).map(l => Object.assign({ product_id: l.id, qty: l.qty }, FL.sizeItem ? FL.sizeItem(l) : {}));
 
   function ask() {
     const items = lines(), sig = JSON.stringify([token, items]);
@@ -614,7 +616,7 @@
       box.innerHTML = `<p class="fam-on"><span><b>${esc(tr(quote.title))}</b>${quote.gift ? `<small>${esc(t().gift(tr(quote.gift)))}</small>` : ""}</span><button type="button" class="rm">${esc(t().off)}</button></p>${note ? `<small class="fam-msg" role="alert">${esc(t()[note])}</small>` : ""}`;
       $("button", box).onclick = () => { keep(""); note = ""; FL.renderCart(); };
       if (other) return;
-      const row = (a, b, cls = "") => make("div", "fam-row " + cls, `<span>${esc(a)}</span><b>${b}</b>`), custom = FL.state.cart.some(FL.isCustom);
+      const row = (a, b, cls = "") => make("div", "fam-row " + cls, `<span>${esc(a)}</span><b>${b}</b>`), custom = FL.state.cart.some(FL.isPending || FL.isCustom);
       totals.prepend(row(t().items, money(quote.items_total)), ...(quote.discount ? [row(t().line, `<bdi>− ${moneyText(quote.discount)}</bdi>`, "fam-off")] : []));
       $("#c-total").innerHTML = money(quote.total) + (custom ? ` <small>+ ${FL.u().pricePending}</small>` : "");
       $("#c-dep").innerHTML = money(quote.deposit_due);

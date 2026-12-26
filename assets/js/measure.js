@@ -45,11 +45,13 @@
   const google = (name, data) => { if (ga) w.gtag("event", name, Object.assign({ page_location: here(), page_referrer: from }, data)); };
 
   /* ---------- what is told ---------- */
-  /* lines: [{ id, qty }] of the shop's own products; a custom design has no price and no id, so it is only counted */
-  const of = lines => lines.map(l => ({ p: FL.prodOf(l.id), qty: l.qty })).filter(l => l.p);
-  const toMeta = lines => ({ content_type: "product", content_ids: lines.map(l => l.p.id), contents: lines.map(l => ({ id: l.p.id, quantity: l.qty, item_price: l.p.price })) });
-  const toGoogle = lines => lines.map(l => ({ item_id: l.p.id, item_name: l.p.ar, item_category: (FL.catOf(l.p.cat) || {}).ar, price: l.p.price, quantity: l.qty }));
-  const worth = lines => lines.reduce((a, l) => a + l.p.price * l.qty, 0);
+  /* lines: [{ id, qty }] of the shop's own products, with {price, size} when the piece was chosen in a size (price null: a special size
+     priced on WhatsApp, counted without a price); a custom design has no price and no id, so it is only counted */
+  const of = lines => lines.map(l => ({ p: FL.prodOf(l.id), qty: l.qty, size: l.size, price: l.price })).filter(l => l.p);
+  const priceOf = l => l.price === undefined ? l.p.price : l.price || 0;
+  const toMeta = lines => ({ content_type: "product", content_ids: lines.map(l => l.p.id), contents: lines.map(l => ({ id: l.p.id, quantity: l.qty, item_price: priceOf(l) })) });
+  const toGoogle = lines => lines.map(l => Object.assign({ item_id: l.p.id, item_name: l.p.ar, item_category: (FL.catOf(l.p.cat) || {}).ar, price: priceOf(l), quantity: l.qty }, l.size ? { item_variant: l.size } : {}));
+  const worth = lines => lines.reduce((a, l) => a + priceOf(l) * l.qty, 0);
 
   const TELL = {
     page() { meta("PageView"); google("page_view"); },
@@ -58,8 +60,8 @@
       meta("ViewContent", Object.assign(toMeta(l), { content_name: l[0].p.ar, value: worth(l), currency: "EGP" }));
       google("view_item", { currency: "EGP", value: worth(l), items: toGoogle(l) });
     },
-    added(id, qty) {
-      const l = of([{ id, qty }]); if (!l.length) return;
+    added(id, qty, line) {
+      const l = of([line || { id, qty }]); if (!l.length) return;
       meta("AddToCart", Object.assign(toMeta(l), { content_name: l[0].p.ar, value: worth(l), currency: "EGP" }));
       google("add_to_cart", { currency: "EGP", value: worth(l), items: toGoogle(l) });
     },

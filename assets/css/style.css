@@ -657,6 +657,54 @@ html[dir="ltr"] .g-prev svg,html[dir="rtl"] .g-next svg{transform:scaleX(-1)}
 .pdp-form .btn-outline:hover{background:var(--plum)}
 .btn-text{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--plum);font-weight:600;font-size:15px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rose);text-decoration-thickness:1.5px;text-underline-offset:6px;border-radius:8px}
 .btn-text svg{width:19px;height:19px}
+/* sizes («المقاسات والأسعار»): the choice, what the chosen one changes, and the form for a special size */
+.price .from{font-size:.78em;font-weight:500;color:var(--muted)}
+.card .price .from{display:block;line-height:1.3}
+.card .price:has(.from,.range){white-space:normal}
+.card .price:has(.from) s{display:inline-block}
+.pdp-price .off{display:inline-block;margin-inline-start:6px;padding:0 10px;border-radius:99px;background:var(--cream);color:var(--plum);font-size:13.5px;font-weight:600;line-height:1.9;vertical-align:middle}
+html[data-scheme=dark] .pdp-price .off{color:var(--ivory)}
+.sizes{border:0;margin:0;padding:0;min-width:0}
+.sizes:focus{outline:0}
+.sizes legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:500}
+.size-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.size{position:relative;display:flex;cursor:pointer}
+.size input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.size-box{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:8px 10px;border:1px solid var(--ctl);border-radius:14px;background:var(--paper);text-align:center;transition:background .25s,border-color .25s,color .25s,box-shadow .25s}
+.size-box b{font-size:15.5px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
+.size-box small{font-size:12.5px;line-height:1.5;color:var(--muted)}
+.size-box em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--error)}
+.size:hover input:enabled + .size-box{border-color:var(--plum)}
+.size input:checked + .size-box{background:var(--plum);border-color:var(--plum);color:var(--ivory);box-shadow:inset 0 0 0 3px var(--plum),inset 0 0 0 4px var(--rose)}
+.size input:checked + .size-box small{color:inherit}
+.size input:focus-visible + .size-box{outline:2px solid var(--ring,var(--focus));outline-offset:2px}
+.size input:disabled{cursor:not-allowed}
+.size input:disabled + .size-box{border-style:dashed;background:transparent}
+.size input:disabled + .size-box b{color:var(--muted);text-decoration:line-through}
+.size-err{margin:8px 0 0;color:var(--error);font-size:14px;font-weight:600}
+.size-err:empty,#p-size-more:empty{display:none}
+#p-size-more{display:grid;gap:10px}
+#p-size-more p{margin:0}
+.size-left{color:var(--error);font-weight:600;font-size:14.5px}
+.size-note{font-size:14.5px}
+.dims{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);font-size:14.5px}
+.dims dl{margin:6px 0 0;display:grid;gap:4px}
+.dims dl div{display:flex;justify-content:space-between;gap:12px}
+.dims dt{color:var(--muted)}
+.dims dd{margin:0;font-weight:600}
+.hand-note{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+.cs{border:1px solid var(--line);border-radius:var(--r);background:var(--paper)}
+.cs summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 16px;cursor:pointer;font-size:16px;font-weight:600;list-style:none}
+.cs summary::-webkit-details-marker{display:none}
+.cs summary i{width:9px;height:9px;flex:none;border:solid var(--mulberry);border-width:0 2px 2px 0;transform:rotate(45deg);translate:0 -2px;transition:transform .25s}
+.cs[open] summary i{transform:rotate(225deg);translate:0 3px}
+.cs-in{display:grid;gap:14px;padding:2px 16px 18px}
+.cs-in p{margin:0}
+.cs-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.cs-sides small{font-weight:400;font-size:12.5px;line-height:1.5}
+.cs-sides small:empty{display:none}
+.cs-price{font-size:14.5px}
+.cs-price .price{font-size:19px}
 .pdp-acc{border-top:2px dashed var(--line)}
 .pdp-acc summary{font-size:16px;padding:14px 0}
 .pdp-acc .faq-a{font-size:15px}
@@ -680,7 +728,7 @@ html[dir="ltr"] .g-prev svg,html[dir="rtl"] .g-next svg{transform:scaleX(-1)}
 .buybar-txt b{font-size:14.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .buybar .btn{min-height:48px;padding-inline:22px}
 body.has-buybar .wa-float{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-body.has-buybar .toast{bottom:92px}
+body.has-buybar:not(.cart-open) .toast{bottom:92px}
 @media (max-width:767px){
   .pdp-page .footer{padding-bottom:72px}
   .rel-grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--pad)*-1);padding:8px var(--pad) 12px;scroll-padding-inline:var(--pad)}
@@ -690,7 +738,7 @@ body.has-buybar .toast{bottom:92px}
 @media (min-width:768px){
   .buybar{display:none}
   body.has-buybar .wa-float{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
-  body.has-buybar .toast{bottom:28px}
+  body.has-buybar:not(.cart-open) .toast{bottom:28px}
   .pdp-gallery{margin-inline:0}
   .g-main{border-radius:var(--r)}
   .g-btn{display:grid}
@@ -825,7 +873,12 @@ html[lang="en"] .s-txt b{font-size:20px;line-height:1.2}
 .track-bal.over{border:1px solid var(--olive)}
 
 /* bag: custom line price note and the "order registered" panel */
-.line .price.pending{font-size:.8rem;font-weight:500;color:var(--muted)}
+.line .line-bad{color:var(--error);font-weight:600}
+.line .qty button:disabled{opacity:.35;cursor:default}
+.qty-row .qty button:disabled{opacity:.35;cursor:default}
+.track-items small{display:block}
+.bag-msg{margin:14px 0 0;padding:12px 14px;border:1px solid currentColor;border-radius:14px;color:var(--error);font-weight:600;font-size:14.5px}
+.line .price.pending{display:inline-block;max-width:104px;white-space:normal;line-height:1.5;font-size:.8rem;font-weight:500;color:var(--muted)}
 .order-done h3{margin:.4rem 0}
 .totals small{font-size:.75rem}
 
@@ -881,7 +934,7 @@ html[lang="en"] .s-txt b{font-size:20px;line-height:1.2}
 .a-more summary:focus-visible{outline:2px solid var(--ring,var(--focus));outline-offset:2px;border-radius:6px}
 .a-more[open] summary{margin-bottom:8px}
 .a-out{margin-top:4px}
-.adlg .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pdp-form > .sr,.adlg .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .s-nudge{margin-top:16px;padding:16px;border-radius:var(--r-sm);background:var(--ivory);border:1px dashed var(--stitch);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .s-nudge p{font-size:14.5px}
 .s-nudge-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}

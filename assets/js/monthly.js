@@ -78,7 +78,7 @@
       box.innerHTML = `<label class="mon-switch${short ? " is-off" : ""}"><span><b>${esc(t().turnOn)}</b><small id="mon-use-h">${esc(short ? t().short(moneyText(short)) : t().save(moneyText(off), monthName(s.month)))}</small></span><input type="checkbox" role="switch" id="mon-use" aria-describedby="mon-use-h"${active ? " checked" : ""}${short ? " disabled" : ""}><i aria-hidden="true"></i></label>`;
       $("#mon-use", box).onchange = e => { incoming = "monthly"; set(e.target.checked); FL.renderCart(); };
       if (active) {
-        const row = (a, b, cls = "") => make("div", `mon-row ${cls}`, `<span>${esc(a)}</span><b>${b}</b>`), custom = FL.state.cart.some(FL.isCustom);
+        const row = (a, b, cls = "") => make("div", `mon-row ${cls}`, `<span>${esc(a)}</span><b>${b}</b>`), custom = FL.state.cart.some(FL.isPending || FL.isCustom);
         totals.prepend(row(t().items, money(total)), row(t().line(monthName(s.month)), `<bdi>− ${moneyText(off)}</bdi>`, "mon-off"));
         $("#c-total").innerHTML = money(total - off) + (custom ? ` <small>+ ${FL.u().pricePending}</small>` : "");
         $("#c-dep").innerHTML = money(FL.deposit(total - off, FL.catalog.settings.depositPercent));

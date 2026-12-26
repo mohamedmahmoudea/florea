@@ -89,3 +89,12 @@ test('while another dialog is open it waits, and comes after that one is closed'
   let looks = 0;
   assert.ok(run(listPopup(), { open: () => ++looks < 3, tries: 3 }));
 });
+
+test('the shop\'s own bouquet and letter popup says where the price starts once it comes in sizes', () => {
+  const set = sizes => [{ id: 'set-rose-letter', ar: 'بوكيه', en: 'Bouquet', price: 580, old: 630, ...(sizes ? { sizes } : {}) }];
+  const more = [{ id: 1, ok: true, price: 580 }, { id: 2, ok: true, price: 700 }];
+  assert.match(run(undefined, { list: set() }).innerHTML, /من اسمها بـ580 جنيه بدل 630\./);
+  assert.match(run(undefined, { list: set(more) }).innerHTML, /من اسمها يبدأ من 580 جنيه بدل 630\./);
+  assert.match(run(undefined, { list: set(), lang: 'en' }).innerHTML, /her name, EGP 580 instead/);
+  assert.match(run(undefined, { list: set(more), lang: 'en' }).innerHTML, /her name, from EGP 580 instead/);
+});

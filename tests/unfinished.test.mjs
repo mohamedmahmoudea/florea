@@ -168,3 +168,14 @@ test('a send that failed goes again when the page is left', async () => {
   fire('pagehide');
   assert.equal(sent.length, 2);
 });
+
+test('a line in sizes says which one, in the shop\'s language; a line without sizes is as it was', () => {
+  const { FL, type, rest, sent } = setup(), tulip = catalog.products[0];
+  FL.catalog = { ...catalog, products: [tulip, { ...tulip, id: 'sized', sizes: [{ id: 5, ar: 'كبير', en: 'Large', price: 700, ok: true }], customSize: { mode: 'quote' } }] };
+  FL.state.lang = 'en';
+  FL.state.cart.push({ id: 'sized', qty: 1, colors: '', card: '', size: 5 }, { id: 'sized', qty: 1, colors: '', card: '', cs: { l: 120, w: 80.5, color: '', notes: 'a private note' } });
+  type('#cart-form', { 'c-phone': '01000000001' });
+  rest();
+  assert.deepEqual(sent[0].body.items, [{ id: 'tulip', qty: 2, colors: 'وردي' }, { id: 'sized', qty: 1, colors: '', size: 'كبير' }, { id: 'sized', qty: 1, colors: '', size: 'خاص 120 × 80.5 سم' }]);
+  assert.doesNotMatch(JSON.stringify(sent), /private/);
+});

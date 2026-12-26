@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\StaffNotice;
 use App\Models\UnfinishedForm;
+use App\Models\User;
 use App\Support\Unfinished;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -69,6 +70,21 @@ class UnfinishedFormsTest extends TestCase
         $this->assertStringStartsWith('هدية مخصوصة: ', $f->items[1]['name']);
         $this->assertSame([20, null], [$f->items[1]['qty'], $f->items[1]['colors']]);
         $this->assertStringNotContainsString('مزوّر', json_encode($f->items, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_the_size_is_kept_in_front_of_the_colours_as_one_short_line(): void
+    {
+        $line = fn (array $over) => ['id' => 'bouquet-tulip', 'qty' => 1] + $over;
+        $this->type(['items' => [
+            $line(['size' => ' كبير ', 'colors' => 'وردي']), $line(['size' => "خاص 120 × 80\n سم"]), $line(['colors' => 'أحمر']),
+            $line(['size' => ['x'], 'colors' => '']), $line(['size' => str_repeat('م', 500)]), $line(['size' => '<b>x</b>']),
+        ]]);
+
+        $colors = array_column(UnfinishedForm::sole()->items, 'colors');
+        $this->assertSame(['المقاس: كبير، وردي', 'المقاس: خاص 120 × 80 سم', 'أحمر', null, 'المقاس: '.str_repeat('م', 80), 'المقاس: <b>x</b>'], $colors);
+        UnfinishedForm::query()->update(['typed_at' => now()->subHours(2)]);
+        $this->actingAs(User::factory()->create())->get('/admin/unfinished')->assertOk()
+            ->assertSee('(المقاس: كبير، وردي)')->assertSee('(المقاس: <b>x</b>)')->assertDontSee('<b>x</b>', false);
     }
 
     public function test_the_browsers_key_is_kept_as_a_hash_and_must_look_like_one(): void

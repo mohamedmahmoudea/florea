@@ -73,9 +73,8 @@
   async function sizeRefused(why) {
     try {
       const r = await fetch(window.FLOREA.apiUrl + "/catalog", { cache: "reload" }), c = r.ok ? await r.json() : null;
-      if (c && Array.isArray(c.products) && c.products.length) FL.catalog.products = c.products;
+      if (c && Array.isArray(c.products) && c.products.length) FL.setProducts(c.products);
     } catch { /* what we have stays */ }
-    FL.sanitizeCart();
     FL.state.note = FL.u().sizeRefused(why);
     FL.renderCart();
     const n = FL.$(".bag-msg"); if (n) n.scrollIntoView({ block: "center" });
@@ -93,6 +92,7 @@
     if (wa || igUrl) { try { w = window.open("", "_blank"); } catch { w = null; } }
     busy(true);
     FL.holdTyped(true);
+    if (FL.state.note) { FL.state.note = ""; FL.renderCart(); } /* what was said of the last try */
     try {
       let code = null, answer = null;
       const benefit = FL.family ? FL.family.benefit() : null, monthly = !benefit && FL.monthly ? FL.monthly.benefit() : null;
@@ -171,6 +171,8 @@
     register: { form: "#a-new", name: "a-new-name", phone: "a-new-phone" }
   };
   let next = "", last = "", wait = 0, held = false;
+  /* its size in the dashboard's language, whatever the page is in */
+  const typedSize = l => { const s = l.size && FL.sizeOf(FL.prodOf(l.id), l.size); return l.cs ? { size: `خاص ${l.cs.l} × ${l.cs.w} سم` } : s ? { size: s.ar } : {}; };
   function typed(stage) {
     const at = FORMS[stage], phone = val(at.phone), email = at.email ? val(at.email).trim() : "", trap = FL.$(`${at.form} [name=website]`);
     const out = { visitor: FL.visitor(), stage };
@@ -182,7 +184,7 @@
     if (trap && trap.value) out.website = trap.value; /* only a robot sees this field */
     out.items = FL.state.cart.slice(0, 20).map(l => l.kind === "custom"
       ? { type: l.spec.type, qty: 1, colors: (l.spec.colors || []).join("، ") }
-      : { id: l.id, qty: l.qty, colors: l.colors || "" });
+      : Object.assign({ id: l.id, qty: l.qty, colors: l.colors || "" }, typedSize(l)));
     return JSON.stringify(out);
   }
   const later = () => { clearTimeout(wait); wait = next && !held ? setTimeout(sendTyped, 1500) : 0; };

@@ -190,7 +190,28 @@
     (first || $("#p-sizes")).focus({ preventScroll: true });
   }
   /* another part of the page (a scene, a family look) wants this very product in the bag */
-  FL.askSize = pid => { if (!product || pid !== product.id || !$("#p-sizes")) return false; needSize(); return true; };
+  FL.askSize = pid => {
+    if (!product || pid !== product.id || !$("#p-sizes")) return false;
+    const over = $$("dialog[open]"), last = over[over.length - 1];
+    /* asked from a card over the page: on a phone the page behind it can't be reached. After its own "close", which takes the focus back */
+    if (last) last.addEventListener("close", () => needSize(), { once: true }); else needSize();
+    over.forEach(d => d.close());
+    return true;
+  };
+  /* what is chosen here counts wherever this product is added from */
+  FL.pickedSize = pid => product && pid === product.id ? size : 0;
+
+  /* the catalogue was read again (FL.setProducts): the page is drawn from today's product, with what she typed. A size that is gone is asked for again */
+  const TYPED = ["#p-colors", "#p-card", "#cs-l", "#cs-w", "#cs-color", "#cs-notes"];
+  function follow() {
+    const typed = TYPED.map(s => $(s) ? $(s).value : ""), open = $("#p-cs") && $("#p-cs").open;
+    product = FL.prodOf(id);
+    if (!(sizeOf(product, size) || {}).ok) size = 0;
+    if (!product) { renderNotFound(); return; }
+    renderProduct();
+    TYPED.forEach((s, i) => { if (typed[i] && $(s)) $(s).value = typed[i]; });
+    if (open && $("#p-cs")) { $("#p-cs").open = true; $("#cs-l").oninput(); }
+  }
 
   function bindSizes() {
     if (!sizesOf(product)) return;
@@ -200,7 +221,7 @@
 
   /* the digits of any keyboard: ١٢٠٫٥ and 120,5 are 120.5; what is not a number is NaN */
   const sideOf = el => { const v = el.value.trim().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[٫,]/, "."); return /^\d+(\.\d+)?$/.test(v) ? Math.round(v * 100) / 100 : NaN; };
-  /* a special size: its price as she types when the shop sells it by area, otherwise a word on how the price comes. extra(): the card and photo above */
+  /* a special size: its price as she types when the shop sells it by area, otherwise a word on how the price comes. extra(): the colours, card and photo above */
   function bindCustomSize(extra) {
     const c = product.customSize, box = $("#p-cs"); if (!box) return;
     const l = $("#cs-l"), w = $("#cs-w"), tt = t(), sides = [[l, tt.csL, "l", c.minL, c.maxL], [w, tt.csW, "w", c.minW, c.maxW]];
@@ -209,10 +230,10 @@
     const add = () => {
       const bad = sides.find(s => !good(s));
       sides.forEach(s => { const no = !good(s); s[0].closest(".field").classList.toggle("invalid", no); s[0].setAttribute("aria-invalid", no); });
-      $("#cs-err").textContent = bad ? tt.csBad(bad[1], tt.between(bad[3], bad[4]) || (sideOf(bad[0]) > 1000 ? tt.between(0, 1000) : "")) : "";
+      $("#cs-err").textContent = bad ? tt.csBad(bad[1], tt.between(bad[3], bad[4] || (bad[3] || sideOf(bad[0]) > 1000 ? 1000 : 0))) : "";
       if (bad) { bad[0].focus(); return; }
       const [colors, card, more] = extra();
-      if (addToCart(product.id, 1, colors, card, Object.assign(more, { cs: { l: sideOf(l), w: sideOf(w), color: $("#cs-color").value.trim(), notes: $("#cs-notes").value.trim() } }))) FL.openCart();
+      if (addToCart(product.id, qty, colors, card, Object.assign(more, { cs: { l: sideOf(l), w: sideOf(w), color: $("#cs-color").value.trim(), notes: $("#cs-notes").value.trim() } }))) FL.openCart();
     };
     sides.forEach(([el]) => { el.oninput = () => { el.closest(".field").classList.remove("invalid"); el.removeAttribute("aria-invalid"); $("#cs-err").textContent = ""; price(); }; el.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } }; });
     $("#cs-add").onclick = add;
@@ -295,7 +316,7 @@
     $("#p-add").onclick = $("#bb-add").onclick = add;
     if (sizesOf(p)) { $("#p-plus").onclick = () => { qty++; showQty(); }; $("#p-minus").onclick = () => { qty--; showQty(); }; }
     bindSizes();
-    bindCustomSize(() => [mo && month ? monthText(month) : "", $("#p-card").value.trim(), photoOf()]);
+    bindCustomSize(() => [colorsLine(), $("#p-card").value.trim(), photoOf()]);
     watchBuyBar();
     /* "order it now" puts the piece in the bag and opens it: the bag form is the one way to order, so every order is registered */
     $("#p-wa").onclick = () => { if (add()) FL.openCart(); };
@@ -382,6 +403,7 @@
     if (product) FL.tell("product", product.id);
     FL.initSearch(); FL.initAccount();
     render();
+    FL.onCatalog = follow;
     /* sent here by a card's add button, to choose the size */
     if (location.hash === "#sizes" && $("#p-sizes")) needSize(true);
   }

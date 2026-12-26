@@ -206,7 +206,8 @@ final class Unfinished
     }
 
     /**
-     * The names come from the shop's own products and categories, never from the browser.
+     * The names come from the shop's own products and categories, never from the browser. The size is what the store called it
+     * (order.js), in front of the colours: the page, the mail and the report all show that line.
      *
      * @return list<array{name: string, colors: ?string, qty: int}>|null
      */
@@ -225,7 +226,10 @@ final class Unfinished
                 default => null,
             };
 
-            return $name === null ? null : ['name' => $name, 'colors' => self::clean($l['colors'] ?? null, 120), 'qty' => min($l['qty'], self::MAX_QTY)];
+            $size = self::clean($l['size'] ?? null, 80);
+            $line = array_filter([$size === null ? null : 'المقاس: '.$size, self::clean($l['colors'] ?? null, 120)], fn (?string $t) => $t !== null);
+
+            return $name === null ? null : ['name' => $name, 'colors' => implode('، ', $line) ?: null, 'qty' => min($l['qty'], self::MAX_QTY)];
         })->filter()->values()->all() ?: null;
     }
 

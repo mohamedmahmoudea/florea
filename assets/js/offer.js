@@ -14,8 +14,8 @@
   const FL = window.FL, KEY = "fl-offer", SEEN = "fl-offer-seen", WEEK = 7 * 864e5, WAIT = 9000;
   const DEFAULTS = { on: true, style: "photo", product: "set-rose-letter", title: { ar: "", en: "" }, items: [], cta: { ar: "", en: "" }, link: "", start: null, end: null, version: "" };
   const T = {
-    ar: { title: "بوكيه ومعاه حرفها", text: (p, o) => `بوكيه وسط وميدالية بأول حرف من اسمها بـ${p} جنيه بدل ${o}.`, cta: "شوف الباكدج", text2: (p, o, s) => `${s ? "يبدأ من " : "بـ"}${p} جنيه بدل ${o}.`, see: "شوفه", line: (p, o, s) => `${s ? "من " : ""}${p} ج بدل ${o}` },
-    en: { title: "A bouquet with her letter", text: (p, o) => `A medium bouquet and a keyring with the first letter of her name, EGP ${p} instead of EGP ${o}.`, cta: "See the set", text2: (p, o, s) => `${s ? "From " : ""}EGP ${p} instead of EGP ${o}.`, see: "See it", line: (p, o, s) => `${s ? "from " : ""}EGP ${p} instead of ${o}` }
+    ar: { title: "بوكيه ومعاه حرفها", text: (p, o, s) => `بوكيه وسط وميدالية بأول حرف من اسمها ${s ? "يبدأ من " : "بـ"}${p} جنيه بدل ${o}.`, cta: "شوف الباكدج", text2: (p, o, s) => `${s ? "يبدأ من " : "بـ"}${p} جنيه بدل ${o}.`, see: "شوفه", line: (p, o, s) => `${s ? "من " : ""}${p} ج بدل ${o}` },
+    en: { title: "A bouquet with her letter", text: (p, o, s) => `A medium bouquet and a keyring with the first letter of her name, ${s ? "from " : ""}EGP ${p} instead of EGP ${o}.`, cta: "See the set", text2: (p, o, s) => `${s ? "From " : ""}EGP ${p} instead of EGP ${o}.`, see: "See it", line: (p, o, s) => `${s ? "from " : ""}EGP ${p} instead of ${o}` }
   };
   /* its sizes have other prices: the one said here is where it starts */
   const sized = p => !!p.sizes && p.sizes.some(s => s.ok && s.price > p.price);

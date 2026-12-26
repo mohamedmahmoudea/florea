@@ -131,7 +131,7 @@
   async function fresh() {
     try {
       const r = await fetch(window.FLOREA.apiUrl + "/catalog", { cache: "reload" }), c = r.ok ? await r.json() : null;
-      if (c && Array.isArray(c.products) && c.products.length) { FL.catalog.products = c.products; FL.catalog.settings.monthly = c.settings.monthly; FL.catalog.settings.depositPercent = c.settings.depositPercent; FL.sanitizeCart(); }
+      if (c && Array.isArray(c.products) && c.products.length) { FL.catalog.settings.monthly = c.settings.monthly; FL.catalog.settings.depositPercent = c.settings.depositPercent; FL.setProducts(c.products); }
     } catch { /* the next try says it again */ }
     await FL.monthlyRefresh();
   }

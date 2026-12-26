@@ -273,6 +273,12 @@
       (l.kind === "custom" ? l.spec && typeof l.spec === "object" && catOf(l.spec.type) : prodOf(l.id) && sizeFits(l)));
     if (state.cart.length !== before) save();
   }
+  /* the catalogue was read again while the page is open: the bag is checked against it, and an open product page (product.js) follows it */
+  function setProducts(list) {
+    FL.catalog.products = list;
+    sanitizeCart();
+    if (FL.onCatalog) FL.onCatalog();
+  }
   /* ---------- sizes («المقاسات والأسعار») ----------
      A product that comes in sizes carries `sizes` (each with its price, measures and whether it can be ordered); one that can be made to
      measure carries `customSize`. Both are absent otherwise, and then everything below answers as if sizes did not exist.
@@ -300,7 +306,7 @@
   const linePrice = l => { if (l.kind === "custom") return null; const p = prodOf(l.id); return l.cs ? areaPrice(p.customSize, l.cs.l, l.cs.w) : l.size ? sizeOf(p, l.size).price : p.price; };
   /* what the line says about its size, in the bag and in the message: [] for a product without sizes */
   const sizeLines = l => {
-    if (l.cs) return [`${u().special}: ${dimsText({ l: [l.cs.l], w: [l.cs.w] })}`, l.cs.color ? `${u().csColor}: ${l.cs.color}` : "", l.cs.notes ? `${u().csNotes}: ${l.cs.notes}` : ""].filter(Boolean);
+    if (l.cs) return [`${u().special}: ${dimsText({ l: [l.cs.l], w: [l.cs.w] })}`, l.cs.color && l.cs.color !== l.colors ? `${u().csColor}: ${l.cs.color}` : "", l.cs.notes ? `${u().csNotes}: ${l.cs.notes}` : ""].filter(Boolean);
     const s = l.size && sizeOf(prodOf(l.id), l.size), d = s && dimsText(s.dims);
     return s ? [`${u().size}: ${sName(s)}${d ? ` (${d})` : ""}`] : [];
   };
@@ -441,16 +447,18 @@
   }
 
   /* ---------- cart ---------- */
-  /* extra: {photo, photoLater, size, cs}. A product in sizes added without one takes its default size, or opens its page to choose.
+  /* extra: {photo, photoLater, size, cs}. A product in sizes added without one takes the size chosen on its own page when that is
+     open, else its default size, or opens its page to choose. What the catalogue no longer has is refused: a page left open can still hold it.
      true when it went in the bag */
   function addToCart(id, qty, colors = "", card = "", extra = {}) {
-    const p = prodOf(id), cs = extra.cs, size = cs || !sizesOf(p) ? undefined : extra.size || (readySize(p) || {}).id;
+    const p = prodOf(id), cs = extra.cs, size = cs ? undefined : extra.size || (sizesOf(p) ? (FL.pickedSize && FL.pickedSize(id)) || (readySize(p) || {}).id : undefined);
+    if (!p || (cs && !csFits(p.customSize, cs)) || (size && !(sizeOf(p, size) || {}).ok)) { toast(u().sizeOut); return false; }
     if (sizesOf(p) && !cs && !size) { if (!FL.askSize || !FL.askSize(id)) location.href = productUrl(id) + "#sizes"; return false; }
     if (size && sizeLeft({ id, size }) < qty) { toast(u().few(sizeOf(p, size).stock)); return false; }
     const same = x => JSON.stringify(x ? [x.l, x.w, x.color, x.notes] : 0);
     const ex = state.cart.find(l => l.kind !== "custom" && l.id === id && l.colors === colors && l.card === card && l.photo === extra.photo && !!l.photoLater === !!extra.photoLater && l.size === size && same(l.cs) === same(cs));
     const line = Object.assign({ id, qty, colors, card }, extra.photo ? { photo: extra.photo } : {}, extra.photoLater ? { photoLater: true } : {}, size ? { size } : {}, cs ? { cs } : {});
-    state.done = null;
+    state.done = null; state.note = "";
     if (ex) ex.qty += qty; else state.cart.push(line);
     save(); renderCart(); toast(u().added); tell("added", id, qty, ...(size || cs ? [told(line)] : []));
     const c = $("#cart-count"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
@@ -458,7 +466,7 @@
   }
   /* a custom design joins the bag as one line with no price (it is quoted on WhatsApp) */
   function addCustom(spec) {
-    state.done = null;
+    state.done = null; state.note = "";
     state.cart.push({ kind: "custom", qty: 1, spec });
     save(); renderCart(); toast(u().added);
   }
@@ -470,6 +478,7 @@
   const occLabel = n => { const o = FL.catalog.occasions.find(x => x.ar === n); return o ? tx(o) : n; };
   const itemsTotal = () => state.cart.reduce((a, l) => a + (linePrice(l) || 0) * l.qty, 0);
   function renderCart() {
+    sanitizeCart(); /* a line that can't be priced must never stop the bag from being drawn */
     const n = state.cart.reduce((a, l) => a + l.qty, 0);
     const cc = $("#cart-count"); cc.hidden = !n; cc.textContent = num(n);
     const lines = $("#cart-lines");
@@ -502,12 +511,13 @@
       $("#c-dep-label").textContent = u().deposit(pct);
       $("#c-dep").innerHTML = total || !hasCustom ? money(FL.deposit(total, pct)) : "—";
     }
-    if (state.note) { lines.insertAdjacentHTML("afterbegin", `<p class="bag-msg" role="alert">${esc(state.note)}</p>`); state.note = ""; } /* why the last order did not go; gone with the next change */
+    if (state.note) lines.insertAdjacentHTML("afterbegin", `<p class="bag-msg" role="alert">${esc(state.note)}</p>`); /* why the last order did not go: there until she changes the bag or sends again, however often it is drawn */
     if (FL.family) FL.family.cart(); /* a sister shop's code: its line and the total after it */
     if (FL.monthly) FL.monthly.cart(); /* the month's discount: the same, and never with the other */
-    $$("[data-inc]").forEach(b => b.onclick = () => { state.cart[b.dataset.inc].qty++; save(); renderCart(); });
-    $$("[data-dec]").forEach(b => b.onclick = () => { const l = state.cart[b.dataset.dec]; if (--l.qty < 1) state.cart.splice(b.dataset.dec, 1); save(); renderCart(); });
-    $$("[data-rm]").forEach(b => b.onclick = () => { state.cart.splice(b.dataset.rm, 1); save(); renderCart(); });
+    const changed = () => { state.note = ""; save(); renderCart(); };
+    $$("[data-inc]").forEach(b => b.onclick = () => { state.cart[b.dataset.inc].qty++; changed(); });
+    $$("[data-dec]").forEach(b => b.onclick = () => { const l = state.cart[b.dataset.dec]; if (--l.qty < 1) state.cart.splice(b.dataset.dec, 1); changed(); });
+    $$("[data-rm]").forEach(b => b.onclick = () => { state.cart.splice(b.dataset.rm, 1); changed(); });
     $$("#cart-lines [data-close-cart]").forEach(b => b.onclick = closeCart);
   }
   /* "2026-12-24" -> "الخميس ٢٤ ديسمبر" / "Thursday 24 December" (parsed as a local date, no timezone shift) */
@@ -705,6 +715,6 @@
     render();
   }
 
-  Object.assign(window.FL, { loadFamily, tell, tellOrder, FAMILY_CODE, sanitizeCart, itemsTotal, isCustom, isPending, linePrice, sizesOf, sizeOf, sName, dimsText, dimsRows, areaPrice, csFits, bagged, priceHTML, addCustom, showCopyFallback, normPhone, phoneOk, emailOk, lsGet, lsSet, BEHIND, num, $, $$, IMG, small, srcset, esc, EN, AR, UI, COLORS, state, L, u, tx, pName, catOf, prodOf, money, moneyText, priceBoth, brandName, BRAND, SLOGAN, GROUPS, FAMILIES, waLink, igLink, save, toast,
+  Object.assign(window.FL, { loadFamily, tell, tellOrder, FAMILY_CODE, sanitizeCart, setProducts, itemsTotal, isCustom, isPending, linePrice, sizesOf, sizeOf, sName, dimsText, dimsRows, areaPrice, csFits, bagged, priceHTML, addCustom, showCopyFallback, normPhone, phoneOk, emailOk, lsGet, lsSet, BEHIND, num, $, $$, IMG, small, srcset, esc, EN, AR, UI, COLORS, state, L, u, tx, pName, catOf, prodOf, money, moneyText, priceBoth, brandName, BRAND, SLOGAN, GROUPS, FAMILIES, waLink, igLink, save, toast,
     MONTHS, productUrl, home, altOf, imgsOf, heartHTML, quickHTML, cardHTML, bindCards, catUrl, addAlt, applyI18n, addToCart, renderCart, orderText, validCart, openCart, closeCart, renderPromo, renderGov, myOrders, rememberOrder, initCommon, imgFallback, showLoadError });
 })();

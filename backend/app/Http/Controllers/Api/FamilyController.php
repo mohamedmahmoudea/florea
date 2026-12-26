@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
 use App\Models\Setting;
 use App\Services\Family\FamilyFeed;
 use App\Services\Family\FamilyOffers;
 use App\Services\Family\FamilyView;
+use App\Services\SizeLine;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,9 +30,9 @@ class FamilyController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:20'],
             'items.*.product_id' => ['required', 'string', 'max:80'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:20'],
+            ...SizeLine::rules(),
         ]);
-        $prices = Product::query()->whereIn('id', array_column($data['items'], 'product_id'))->get()->mapWithKeys(fn ($p) => [$p->id => $p->salePrice()]);
-        $total = (int) collect($data['items'])->sum(fn ($i) => (int) ($prices[$i['product_id']] ?? 0) * (int) $i['qty']);
+        $total = SizeLine::total($data['items']);
         $b = $offers->quote($data['token'], $total) ?? throw FamilyOffers::refused();
 
         return response()->json([

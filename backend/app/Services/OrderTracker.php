@@ -83,6 +83,7 @@ class OrderTracker
                 'name' => $i->product?->name_ar ?? $i->name_snapshot,
                 'name_en' => $i->product?->name_en ?? $i->name_snapshot,
                 'qty' => (int) $i->qty,
+                ...(($size = $i->sizeForStore()) ? ['size' => $size] : []),
             ])->values()->all(),
         ];
     }

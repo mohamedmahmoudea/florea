@@ -22,7 +22,7 @@ class OrderItemEditor
 {
     public const MAX_ITEMS = 20;
 
-    public function __construct(private OrderRepricer $repricer) {}
+    public function __construct(private OrderRepricer $repricer, private SizeStock $stock) {}
 
     /** Why this order's pieces can't be added, replaced or removed, in the owner's words; null when they can. */
     public static function refusal(Order $order): ?string
@@ -45,14 +45,14 @@ class OrderItemEditor
 
         return sha1(json_encode([
             $order->status->value, $order->shipping_fee, $order->discount, (int) $order->monthly_discount, (int) $order->paid,
-            $order->items()->orderBy('id')->get()->map(fn (OrderItem $i) => [$i->id, $i->product_id, $i->name_snapshot, $i->unit_price, $i->qty, $i->colorsLine(), $i->card_text])->all(),
+            $order->items()->orderBy('id')->get()->map(fn (OrderItem $i) => [$i->id, $i->product_id, $i->fullName(), $i->unit_price, $i->qty, $i->colorsLine(), $i->card_text])->all(),
         ]));
     }
 
     /** The same, for the one piece «عدّل» writes on: a form opened before it was replaced would put the old price and colours on the new product. */
     public static function itemStamp(OrderItem $i): string
     {
-        return sha1(json_encode([$i->id, $i->product_id, $i->name_snapshot, $i->unit_price, $i->unit_cost, $i->qty, $i->colorsLine()]));
+        return sha1(json_encode([$i->id, $i->product_id, $i->fullName(), $i->unit_price, $i->unit_cost, $i->qty, $i->colorsLine()]));
     }
 
     /** @param array<string, mixed> $data as ItemRequest passes it */
@@ -63,6 +63,7 @@ class OrderItemEditor
                 throw ValidationException::withMessages(['kind' => 'الطلب فيه '.Fmt::num(self::MAX_ITEMS).' بند، وده أكتر حاجة.']);
             }
             $item = $order->items()->create($this->row($data));
+            $this->stock->take($item);
 
             return ['اتضاف '.self::line($item)];
         });
@@ -73,12 +74,15 @@ class OrderItemEditor
     {
         return $this->change($order, $data['seen'], $by, function (Order $order) use ($itemId, $data) {
             $item = $order->items()->lockForUpdate()->findOrFail($itemId);
-            if ($data['kind'] === 'product' && $item->product_id === $data['product_id']) {
-                throw ValidationException::withMessages(['product_id' => 'ده نفس المنتج اللي في الطلب. لو عايز تغيّر سعره أو كميته أو ألوانه، استخدم «عدّل».']);
+            $row = $this->row($data);
+            if ($row['kind'] === 'product' && $item->product_id === $row['product_id'] && $item->size_id === $row['size_id'] && ($item->size_id !== null || $item->size == $row['size'])) {
+                throw ValidationException::withMessages(['product_id' => 'ده نفس المنتج'.($row['size'] ? ' بنفس المقاس' : '').' اللي في الطلب. لو عايز تغيّر سعره أو كميته أو ألوانه، استخدم «عدّل».']);
             }
             $before = clone $item;
             // the customer's photo stays on the piece: nobody can ask the history for it, and a photo no piece holds is deleted
-            $item->update($this->row($data) + ['photo_path' => $before->photo_path]);
+            $this->stock->giveBack($item);
+            $item->update($row + ['photo_path' => $before->photo_path, 'stock_taken' => null]);
+            $this->stock->take($item);
 
             return ['اتبدّل '.self::line($before).' بـ '.self::line($item), ...self::personal($before, $item)];
         });
@@ -91,6 +95,7 @@ class OrderItemEditor
             if ($order->items()->count() <= 1) {
                 throw ValidationException::withMessages(['item' => 'لازم يفضل منتج واحد على الأقل. لو الطلب كله اتلغى، غيّر حالته لـ «اتلغى».']);
             }
+            $this->stock->giveBack($item);
             $item->delete();
 
             return ['اتشال '.self::line($item), ...self::personal($item)];
@@ -132,19 +137,22 @@ class OrderItemEditor
         $row = ['qty' => (int) $data['qty'], 'unit_price' => $data['unit_price'] ?? null, 'colors' => $data['colors'] ?? null, 'card_text' => $data['card_text'] ?? null];
         if ($data['kind'] === 'custom') {
             return $row + [
-                'kind' => 'custom', 'product_id' => null, 'unit_cost' => null, 'name_snapshot' => 'هدية مخصوصة: '.$data['text'],
+                'kind' => 'custom', 'product_id' => null, 'size_id' => null, 'size' => null, 'unit_cost' => null, 'name_snapshot' => 'هدية مخصوصة: '.$data['text'],
                 'spec' => ['type' => '', 'colors' => [], 'occ' => '', 'card' => (string) $row['card_text'], 'text' => $data['text']],
             ];
         }
         $product = Product::query()->findOrFail($data['product_id']);
-        $row['unit_price'] ??= $product->salePrice();
+        $line = SizeLine::of($product, $data, true);
 
-        return $row + ['kind' => 'product', 'product_id' => $product->id, 'unit_cost' => $product->cost, 'name_snapshot' => $product->name_ar, 'spec' => null];
+        return ['unit_price' => $row['unit_price'] ?? $line['unit_price'], 'colors' => $line['colors']] + $row + [
+            'kind' => 'product', 'product_id' => $product->id, 'size_id' => $line['size_id'], 'size' => $line['size'],
+            'unit_cost' => $line['unit_cost'], 'name_snapshot' => $product->name_ar, 'spec' => null,
+        ];
     }
 
     private static function line(OrderItem $i): string
     {
-        return '«'.$i->name_snapshot.'» × '.Fmt::num($i->qty).' ('.($i->unit_price === null ? 'سعره لسه هيتحدد' : Fmt::money($i->unit_price).' للواحدة').')';
+        return '«'.$i->fullName().'» × '.Fmt::num($i->qty).' ('.($i->unit_price === null ? 'سعره لسه هيتحدد' : Fmt::money($i->unit_price).' للواحدة').')';
     }
 
     /** What the customer had asked for on the old piece and is not on the new one, word for word. @return list<string> */
@@ -159,6 +167,10 @@ class OrderItemEditor
         }
         if ($new === null && $old->photo_path) {
             $lost[] = 'كان معاه صورة من العميل';
+        }
+
+        if (($notes = $old->sizeNotes()) !== '' && $new?->sizeNotes() !== $notes) {
+            $lost[] = 'ملاحظات المقاس: '.$notes;
         }
 
         return $lost === [] ? [] : ['اللي كان مكتوب على «'.$old->name_snapshot.'»: '.implode(' · ', $lost)];

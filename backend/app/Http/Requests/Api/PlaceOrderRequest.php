@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Models\Product;
 use App\Models\Setting;
+use App\Services\SizeLine;
 use App\Support\Phone;
 use App\Support\Today;
 use Closure;
@@ -58,6 +59,8 @@ class PlaceOrderRequest extends FormRequest
                     $fail('المنتج ده مش متاح.');
                 }
             }],
+            // which size, or a special one: what it costs and whether it can be ordered is OrderPlacer's to say (SizeLine)
+            ...SizeLine::rules(),
             'items.*.colors' => ['nullable', 'string', 'max:120'],
             'items.*.card_text' => ['nullable', 'string', 'max:200'],
             'items.*.photo' => ['nullable', 'string', 'max:120'],
@@ -68,6 +71,11 @@ class PlaceOrderRequest extends FormRequest
             'items.*.spec.occ' => ['nullable', 'string', 'max:80'],
             'items.*.spec.card' => ['nullable', 'string', 'max:200'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return SizeLine::messages();
     }
 
     private ?array $orderableIds = null;

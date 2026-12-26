@@ -14,7 +14,7 @@ class OrderItem extends Model
 
     protected function casts(): array
     {
-        return ['spec' => 'array', 'unit_price' => 'int', 'unit_cost' => 'int', 'qty' => 'int'];
+        return ['spec' => 'array', 'unit_price' => 'int', 'unit_cost' => 'int', 'qty' => 'int', 'size' => 'array', 'size_id' => 'int', 'stock_taken' => 'int'];
     }
 
     /** Placed before its product had a cost: «الأرباح» can copy today's onto it. */
@@ -27,6 +27,45 @@ class OrderItem extends Model
     public function colorsLine(): string
     {
         return (string) ($this->colors ?: implode('، ', (array) ($this->spec['colors'] ?? [])));
+    }
+
+    /** «صغير (25–30 × 15 سم)», «مقاس خاص (120 × 150 سم)»; '' for a line without a size. */
+    public function sizeLine(string $lang = 'ar'): string
+    {
+        if (! $this->size) {
+            return '';
+        }
+        $dims = (string) ($this->size[$lang === 'ar' ? 'dimsAr' : 'dimsEn'] ?? '');
+
+        return $this->size[$lang].($dims !== '' ? ' ('.$dims.')' : '');
+    }
+
+    /** What the customer wrote with a special size. */
+    public function sizeNotes(): string
+    {
+        return (string) ($this->size['notes'] ?? '');
+    }
+
+    /** The piece and its size on one line, where there is no room for two. */
+    public function fullName(): string
+    {
+        return $this->name_snapshot.(($size = $this->sizeLine()) !== '' ? ' - '.$size : '');
+    }
+
+    /** The size as the store's own pages show it, or null. @return array{ar: string, en: string, dimsAr: string, dimsEn: string}|null */
+    public function sizeForStore(): ?array
+    {
+        return $this->size ? array_merge(['ar' => '', 'en' => '', 'dimsAr' => '', 'dimsEn' => ''], array_intersect_key($this->size, ['ar' => 1, 'en' => 1, 'dimsAr' => 1, 'dimsEn' => 1])) : null;
+    }
+
+    /** What a sized line should have cost: its size's own cost, else the product's. Never for a special size, which costs what it costs. */
+    public function currentCost(): ?int
+    {
+        if ($this->size_id !== null) {
+            return ProductSize::withTrashed()->find($this->size_id)?->unitCost();
+        }
+
+        return $this->size ? null : $this->product()->withTrashed()->first()?->cost;
     }
 
     public function order(): BelongsTo

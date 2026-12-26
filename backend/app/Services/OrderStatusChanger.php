@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderStatusChanger
 {
-    public function __construct(private FamilyOffers $family, private OrderMailer $mailer, private MonthlyOffer $monthly) {}
+    public function __construct(private FamilyOffers $family, private OrderMailer $mailer, private MonthlyOffer $monthly, private SizeStock $stock) {}
 
     /** How the rest of the money reaches the shop when nobody recorded it by hand. */
     public const COLLECTED_BY = 'شركة الشحن';
@@ -29,7 +29,7 @@ class OrderStatusChanger
                 return false;
             }
             $from = $locked->status;
-            $note = implode(' · ', array_filter([$note, $this->money($locked, $to, $by)])) ?: null;
+            $note = implode(' · ', array_filter([$note, $this->money($locked, $to, $by), $this->stock->moved($locked, $from, $to)])) ?: null;
             $locked->update(['status' => $to]);
             OrderEvent::create([
                 'order_id' => $locked->id, 'status' => $to->value,

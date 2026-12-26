@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\OrderSource;
 use App\Models\Setting;
+use App\Services\SizeLine;
 use App\Support\Email;
 use App\Support\Phone;
 use Closure;
@@ -15,6 +16,13 @@ class StoreOrderRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_array($this->input('items'))) {
+            $this->merge(['items' => array_map(fn ($i) => is_array($i) ? SizeLine::typed($i) : $i, $this->input('items'))]);
+        }
     }
 
     public function rules(): array
@@ -45,6 +53,7 @@ class StoreOrderRequest extends FormRequest
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:20'],
             'items.*.unit_price' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'items.*.product_id' => ['required_if:items.*.kind,product', 'nullable', 'string', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            ...SizeLine::rules(),
             'items.*.colors' => ['nullable', 'string', 'max:120'],
             'items.*.card_text' => ['nullable', 'string', 'max:200'],
             'items.*.spec' => [$custom, 'nullable', 'array'],
@@ -63,6 +72,7 @@ class StoreOrderRequest extends FormRequest
             'items.min' => 'ضيف بند واحد على الأقل.',
             'items.*.spec.text.required_if' => 'اكتب وصف للبند المخصوص.',
             'items.*.product_id.required_if' => 'اختار المنتج.',
+            ...SizeLine::messages(),
             'customer.governorate.in' => 'اختار المحافظة من القايمة.',
         ];
     }

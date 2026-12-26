@@ -19,6 +19,7 @@ use App\Reports\OrderInvoice;
 use App\Services\OrderItemEditor;
 use App\Services\OrderPlacer;
 use App\Services\OrderRepricer;
+use App\Services\SizeStock;
 use App\Support\Fmt;
 use App\Support\OrderFilters;
 use App\Support\Phone;
@@ -75,7 +76,7 @@ class OrderController extends Controller
             'wa' => $wa,
             'editRefusal' => OrderItemEditor::refusal($order),
             'seen' => OrderItemEditor::stamp($order),
-            'products' => Product::query()->orderBy('sort')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'price', 'old_price', 'discount_percent', 'lead_days', 'visible']),
+            'products' => Product::query()->orderBy('sort')->orderBy('id')->with('sizes')->get(['id', 'name_ar', 'name_en', 'price', 'old_price', 'discount_percent', 'lead_days', 'visible', 'sizes_on', 'custom_size']),
             'mails' => MailLog::query()->where('order_id', $order->id)->where('key', '!=', 'admin_new_order')->orderBy('id')->get(),
             'events' => $order->events->sortByDesc(fn ($e) => $e->at->timestamp * 1000000 + $e->id)->values(),
         ]);
@@ -95,7 +96,7 @@ class OrderController extends Controller
 
         return view('admin.orders.create', [
             'tab' => 'orders',
-            'products' => Product::query()->orderBy('sort')->orderBy('id')->get(['id', 'name_ar', 'price', 'discount_percent']),
+            'products' => Product::query()->orderBy('sort')->orderBy('id')->with('sizes')->get(['id', 'name_ar', 'price', 'old_price', 'discount_percent', 'lead_days', 'sizes_on', 'custom_size']),
             'governorates' => $settings->governorates ?? [],
             'depositPercent' => (int) $settings->deposit_percent,
         ]);
@@ -143,7 +144,7 @@ class OrderController extends Controller
         return $this->done($request, 'اتحفظ الطلب', url('/admin/orders/'.$order->id));
     }
 
-    public function updateItem(Request $request, Order $order, int $item, OrderRepricer $repricer)
+    public function updateItem(Request $request, Order $order, int $item, OrderRepricer $repricer, SizeStock $stock)
     {
         $item = OrderItem::query()->find($item) ?? throw ValidationException::withMessages(['item' => 'المنتج ده اتشال من الطلب. حدّث الصفحة.']);
         abort_unless($item->order_id === $order->id, 404);
@@ -161,7 +162,7 @@ class OrderController extends Controller
 
         // The form always sends the field, so only a real change is written: saving a price keeps the customer's own choice.
         $notes = [];
-        $name = 'بند «'.Str::limit($item->name_snapshot, 40).'»';
+        $name = 'بند «'.Str::limit($item->fullName(), 40).'»';
         if (array_key_exists('colors', $data)) {
             $new = trim((string) $data['colors']);
             $old = $item->colorsLine();
@@ -171,13 +172,13 @@ class OrderController extends Controller
                 if (! empty($item->spec['colors'])) {
                     $data['spec'] = ['colors' => []] + $item->spec;
                 }
-                $notes[] = Str::limit('اتغيّرت ألوان «'.Str::limit($item->name_snapshot, 40).'» من «'.($old ?: 'مفيش').'» لـ «'.($new ?: 'مفيش').'»', 252);
+                $notes[] = Str::limit('اتغيّرت ألوان «'.Str::limit($item->fullName(), 40).'» من «'.($old ?: 'مفيش').'» لـ «'.($new ?: 'مفيش').'»', 252);
             }
         }
 
         $money = fn (?int $n) => $n === null ? 'لسه هيتحدد' : Fmt::money($n);
 
-        DB::transaction(function () use ($item, $order, $data, $repricer, $notes, $name, $money, $request, $seen) {
+        DB::transaction(function () use ($item, $order, $data, $repricer, $stock, $notes, $name, $money, $request, $seen) {
             $old = (int) Order::query()->withMoney()->lockForUpdate()->findOrFail($order->id)->items_total;
             $now = $order->items()->lockForUpdate()->find($item->id);
             if (! $now || ($seen !== null && ! hash_equals(OrderItemEditor::itemStamp($now), $seen))) {
@@ -185,6 +186,7 @@ class OrderController extends Controller
             }
             $was = $item->refresh()->only(['unit_price', 'qty']);
             $item->update($data);
+            $stock->resize($item); // refuses more than its size has left
             $repricer->sync($order, $old);
             if ($was['unit_price'] !== $item->unit_price) {
                 $notes[] = $name.': السعر بقى '.$money($item->unit_price).' بدل '.$money($was['unit_price']);

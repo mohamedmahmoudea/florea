@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Occasion;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Setting;
 use App\Support\Ambience;
+use App\Support\CustomSize;
+use App\Support\Handmade;
 use App\Support\MonthlyCode;
 use App\Support\Popup;
 
@@ -33,6 +36,8 @@ class CatalogExporter
                 ],
                 // the first-visit popup (assets/js/offer.js); App\Support\Popup explains the two styles
                 'popup' => Popup::forStore($s->popup),
+                // how a product in sizes says its price; `from` is the default and is not said
+                ...($s->price_display === 'range' ? ['priceView' => 'range'] : []),
             ],
             'categories' => $categories->map(fn ($c) => [
                 'id' => $c->id,
@@ -40,7 +45,7 @@ class CatalogExporter
                 'ar' => $c->name_ar,
                 'en' => $c->name_en,
             ])->values()->all(),
-            'products' => Product::query()
+            'products' => Product::query()->with('sizes')
                 ->where('visible', true)
                 ->whereIn('category_id', $categories->pluck('id'))
                 ->orderBy('sort')->orderBy('id')->get()
@@ -56,15 +61,60 @@ class CatalogExporter
                     // what the customer pays and the price crossed out; `sale` keeps what the owner typed, so a backup loses nothing
                     'price' => $p->salePrice(),
                     'old' => $p->struckPrice(),
-                    ...($p->discount_percent ? ['sale' => ['percent' => (int) $p->discount_percent, 'price' => (int) $p->price, 'old' => $p->old_price === null ? null : (int) $p->old_price]] : []),
+                    ...($p->discount_percent || $p->sized() ? ['sale' => ['percent' => $p->discount_percent, 'price' => (int) $p->price, 'old' => $p->old_price === null ? null : (int) $p->old_price]] : []),
                     'best' => (bool) $p->best,
                     'new' => (bool) $p->is_new,
                     'leadDays' => (int) $p->lead_days,
                     'images' => array_values($p->images ?? []),
+                    ...self::extras($p, (string) $s->price_display),
                 ])->values()->all(),
             'occasions' => Occasion::query()->orderBy('sort')->orderBy('id')->get()
                 ->map(fn ($o) => ['id' => $o->id, 'ar' => $o->name_ar, 'en' => $o->name_en])
                 ->values()->all(),
+        ];
+    }
+
+    /**
+     * Sizes, dimensions, the handmade notice and the special size (docs/SIZES.md). A key is there only when it is used, so a product
+     * without any of them is written exactly as it always was. The cost and the sku are the shop's own and are never here.
+     *
+     * @return array<string, mixed>
+     */
+    private static function extras(Product $p, string $view): array
+    {
+        $out = [];
+        if ($p->sized()) {
+            $out['sizes'] = $p->sizes->map(fn (ProductSize $z) => self::size($z))->values()->all();
+            $out['priceView'] = $p->price_display ?? ($view === 'range' ? 'range' : 'from');
+        }
+
+        return $out + array_filter([
+            'dims' => $p->dims ?: null,
+            'hand' => Handmade::forStore($p),
+            'customSize' => CustomSize::forStore($p->custom_size),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function size(ProductSize $z): array
+    {
+        return array_filter([
+            'id' => $z->id,
+            'ar' => $z->name_ar,
+            'en' => $z->name_en ?: $z->name_ar,
+            'dims' => $z->dims(),
+            'price' => $z->salePrice(),
+        ], fn ($v) => $v !== null) + [
+            'old' => $z->struckPrice(),
+            // what the owner typed, when it is not what is paid: a backup loses nothing
+            ...($z->percent() > 0 || $z->discount_percent !== null ? ['sale' => ['percent' => $z->discount_percent, 'price' => $z->price, 'old' => $z->old_price]] : []),
+            'ok' => $z->ok(),
+            ...($z->stock !== null ? ['stock' => $z->stock] : []),
+            'lead' => $z->leadDays(),
+            ...($z->images ? ['images' => array_values($z->images)] : []),
+            ...($z->note_ar ? ['nAr' => $z->note_ar] : []),
+            ...($z->note_ar || $z->note_en ? ['nEn' => $z->note_en ?: $z->note_ar] : []),
+            ...($z->is_default ? ['def' => true] : []),
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\MailLog;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Setting;
 use App\Services\Attention;
 use App\Services\Family\FamilySnapshot;
@@ -81,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         // «محتاج منك» counts again after anything it looks at is saved
-        foreach ([Order::class, Product::class, Category::class, Setting::class, MailLog::class] as $model) {
+        foreach ([Order::class, Product::class, ProductSize::class, Category::class, Setting::class, MailLog::class] as $model) {
             $model::saved(Attention::forget(...));
             $model::deleted(Attention::forget(...));
         }
@@ -112,7 +113,7 @@ class AppServiceProvider extends ServiceProvider
                 rescue(fn () => IndexNow::submit($this->app->make(StorePages::class)->build(config('florea.store_dir'))['changed']));
             });
         };
-        foreach ([Product::class, Category::class, Setting::class] as $model) {
+        foreach ([Product::class, ProductSize::class, Category::class, Setting::class] as $model) {
             $model::saved($queue);
             $model::deleted($queue);
         }

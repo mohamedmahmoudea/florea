@@ -28,13 +28,13 @@ use Illuminate\Validation\ValidationException;
 
 class OrderPlacer
 {
-    public function __construct(private FamilyOffers $family, private OrderMailer $mailer, private MonthlyOffer $monthly) {}
+    public function __construct(private FamilyOffers $family, private OrderMailer $mailer, private MonthlyOffer $monthly, private SizeStock $stock) {}
 
     public const PHOTO_PATTERN = '#^pending/[A-Za-z0-9]{40}\.(jpg|jpeg|png|webp)$#';
 
     /**
      * One data shape for the public API and the admin form (admin passes $by and may add
-     * customer.address, shipping_fee, discount and item unit_price).
+     * customer.address, shipping_fee, discount and item unit_price). A product line may carry size_id or custom_size (SizeLine).
      *
      * @param array{client_ref?:?string, customer:array, items:array, shipping_fee?:int, discount?:int, family?:array{token:string, items_total:int, discount:int}, monthly?:array{code:string, items_total:int, discount:int}} $data
      */
@@ -79,7 +79,7 @@ class OrderPlacer
         $pending = false;
         $photoMissing = false;
 
-        foreach ($data['items'] as $item) {
+        foreach ($data['items'] as $n => $item) {
             $qty = (int) $item['qty'];
             $photo = $this->acceptPhoto($item['photo'] ?? null, $photoMissing);
             if (($item['kind'] ?? 'product') === 'custom') {
@@ -95,14 +95,17 @@ class OrderPlacer
                 ];
             } else {
                 $product = Product::findOrFail($item['product_id']);
-                $price = $isAdmin && isset($item['unit_price']) ? (int) $item['unit_price'] : $product->salePrice();
-                $maxLead = max($maxLead, (int) $product->lead_days);
+                $line = SizeLine::of($product, $item, $isAdmin, "items.{$n}.size_id");
+                $price = $isAdmin && isset($item['unit_price']) ? (int) $item['unit_price'] : $line['unit_price'];
+                $maxLead = max($maxLead, $line['lead']);
                 $rows[] = [
                     'kind' => 'product', 'product_id' => $product->id,
                     'name_snapshot' => $product->name_ar,
-                    'unit_price' => $price, 'unit_cost' => $product->cost, 'qty' => $qty,
-                    'colors' => $item['colors'] ?? null, 'card_text' => $item['card_text'] ?? null,
+                    'unit_price' => $price, 'unit_cost' => $line['unit_cost'], 'qty' => $qty,
+                    'colors' => $line['colors'], 'card_text' => $item['card_text'] ?? null,
                     'photo_path' => $photo, 'spec' => null,
+                    // named only when there is one, so an order still goes in while the new columns are on their way
+                    ...($line['size'] ? ['size_id' => $line['size_id'], 'size' => $line['size']] : []),
                 ];
             }
             $last = $rows[array_key_last($rows)];
@@ -155,9 +158,7 @@ class OrderPlacer
         ]);
         $order->update(['code' => 'FL-'.str_pad((string) $order->id, 4, '0', STR_PAD_LEFT)]);
 
-        foreach ($rows as $row) {
-            $order->items()->create($row);
-        }
+        $this->stock->takeAll(array_map(fn (array $row) => $order->items()->create($row), $rows)); // refuses what has just run out
 
         if ($benefit !== null) {
             $this->family->redeem($benefit, $order);

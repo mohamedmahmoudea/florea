@@ -6,7 +6,7 @@ use App\Services\OrderPlacer;
 
 /**
  * The favourites and the bag a store account keeps, in the store's own shapes (assets/js/common.js, state.cart):
- *   product line: {id, qty, colors?, card?, photo?, photoLater?}
+ *   product line: {id, qty, size? | cs?, colors?, card?, photo?, photoLater?}, size = a size's id, cs = a special size {l, w, color, notes}
  *   custom line:  {kind: "custom", qty, spec: {type, colors[], occ, card}}
  * Anything else is refused whole (null), unknown keys are dropped, and both lists are capped. Prices are never kept:
  * the store prices from the catalog and the server prices every order itself.
@@ -88,6 +88,19 @@ class BagLines
             return null;
         }
         $out = ['id' => $l['id'], 'qty' => $qty, 'colors' => (string) ($l['colors'] ?? ''), 'card' => (string) ($l['card'] ?? '')];
+        if (isset($l['size'])) {
+            if (! is_int($l['size']) || $l['size'] < 1) {
+                return null;
+            }
+            $out['size'] = $l['size'];
+        } elseif (isset($l['cs'])) {
+            $cs = $l['cs'];
+            if (! is_array($cs) || ! self::side($cs['l'] ?? null) || ! self::side($cs['w'] ?? null)
+                || ! self::text($cs['color'] ?? '', 120) || ! self::text($cs['notes'] ?? '', 300)) {
+                return null;
+            }
+            $out['cs'] = ['l' => $cs['l'], 'w' => $cs['w'], 'color' => (string) ($cs['color'] ?? ''), 'notes' => (string) ($cs['notes'] ?? '')];
+        }
         $photo = $l['photo'] ?? null;
         if ($photo !== null && $photo !== '') {
             if (! is_string($photo) || ! preg_match(OrderPlacer::PHOTO_PATTERN, $photo)) {
@@ -100,6 +113,11 @@ class BagLines
         }
 
         return $out;
+    }
+
+    private static function side(mixed $v): bool
+    {
+        return (is_int($v) || is_float($v)) && $v > 0 && $v <= CustomSize::MAX_SIDE;
     }
 
     private static function text(mixed $v, int $max): bool

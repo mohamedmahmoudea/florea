@@ -5,7 +5,11 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Occasion;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Setting;
+use App\Support\CustomSize;
+use App\Support\Dimensions;
+use App\Support\Handmade;
 use App\Support\Popup;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +31,7 @@ class CatalogImporter
                 'theme' => $theme,
                 // a catalog.json without a popup (the older backups) keeps the default one
                 'popup' => isset($s['popup']) ? Popup::normalize($s['popup']) : null,
+                'price_display' => $view = ($s['priceView'] ?? null) === 'range' ? 'range' : 'from',
             ];
             $setting = Setting::query()->first();
             $setting ? $setting->update($fields) : Setting::create($fields);
@@ -41,7 +46,7 @@ class CatalogImporter
             }
 
             foreach (array_values($catalog['products'] ?? []) as $i => $p) {
-                Product::withTrashed()->updateOrCreate(['id' => $p['id']], [
+                $product = Product::withTrashed()->updateOrCreate(['id' => $p['id']], [
                     'category_id' => $p['cat'],
                     'sub' => ($p['sub'] ?? '') ?: null,
                     'name_ar' => $p['ar'],
@@ -57,7 +62,16 @@ class CatalogImporter
                     'lead_days' => $p['leadDays'] ?? 3,
                     'images' => array_values($p['images'] ?? []),
                     'sort' => $i,
+                    // a file without sizes is from a day the product had none: they are switched off, never deleted
+                    'sizes_on' => ! empty($p['sizes']),
+                    'price_display' => isset($p['priceView']) && $p['priceView'] !== $view ? $p['priceView'] : null,
+                    'dims' => $p['dims'] ?? null,
+                    ...Handmade::fromStore($p['hand'] ?? null),
+                    'custom_size' => isset($p['customSize']) ? CustomSize::fromStore($p['customSize']) : null,
                 ]);
+                if (! empty($p['sizes'])) {
+                    $this->sizes($product, array_values($p['sizes']));
+                }
             }
 
             foreach (array_values($catalog['occasions'] ?? []) as $i => $o) {
@@ -68,5 +82,42 @@ class CatalogImporter
                 ]);
             }
         });
+    }
+
+    /**
+     * The sizes as the file has them, each on its own row by its id. What the file never carries (the cost, the sku) stays on the row;
+     * a size the file does not know is deleted softly, as from the product's page.
+     *
+     * @param  list<array<string, mixed>>  $sizes
+     */
+    private function sizes(Product $product, array $sizes): void
+    {
+        $kept = [];
+        foreach ($sizes as $i => $z) {
+            $row = ProductSize::withTrashed()->where('product_id', $product->id)->find($z['id']) ?? new ProductSize(['product_id' => $product->id]);
+            if (! $row->exists && ! ProductSize::withTrashed()->whereKey($z['id'])->exists()) {
+                $row->id = $z['id']; // the bags and the old orders know it by this number
+            }
+            $stock = $z['stock'] ?? null;
+            $row->fill([
+                'name_ar' => $z['ar'],
+                'name_en' => ($z['en'] ?? $z['ar']) === $z['ar'] ? null : $z['en'],
+                ...Dimensions::toFields($z['dims'] ?? null),
+                'price' => $z['sale']['price'] ?? $z['price'],
+                'old_price' => isset($z['sale']) ? $z['sale']['old'] : ($z['old'] ?? null),
+                'discount_percent' => $z['sale']['percent'] ?? null,
+                'stock' => $stock,
+                'available' => ($z['ok'] ?? true) || $stock === 0,
+                'lead_days' => ($z['lead'] ?? $product->lead_days) === $product->lead_days ? null : $z['lead'],
+                'images' => empty($z['images']) ? null : array_values($z['images']),
+                'note_ar' => $z['nAr'] ?? null,
+                'note_en' => ($z['nEn'] ?? null) === ($z['nAr'] ?? null) ? null : $z['nEn'],
+                'is_default' => (bool) ($z['def'] ?? false),
+                'sort' => $i,
+                'deleted_at' => null,
+            ])->save();
+            $kept[] = $row->id;
+        }
+        ProductSize::query()->where('product_id', $product->id)->whereNotIn('id', $kept)->get()->each->delete();
     }
 }

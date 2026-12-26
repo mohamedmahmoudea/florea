@@ -86,7 +86,7 @@
   const sizeHTML = s => {
     if (!s) return "";
     const name = L() === "en" ? s.en || s.ar : s.ar, dims = L() === "en" ? s.dimsEn : s.dimsAr;
-    return `<small class="muted">${esc(FL.u().size)}: ${esc(name)}${dims ? ` <bdi>(${esc(dims)})</bdi>` : ""}</small>`;
+    return `<small class="muted">${s.ar === FL.UI.ar.special ? "" : `${esc(FL.u().size)}: `}${esc(name)}${dims ? ` <bdi>(${esc(dims)})</bdi>` : ""}</small>`;
   };
 
   function renderResult() {

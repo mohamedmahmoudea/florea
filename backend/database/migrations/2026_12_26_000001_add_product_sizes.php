@@ -18,8 +18,8 @@ return new class extends Migration
         Schema::create('product_sizes', function (Blueprint $table) {
             $table->id();
             $table->string('product_id', 60);
-            $table->string('name_ar', 60);
-            $table->string('name_en', 60)->nullable();
+            $table->string('name_ar', 80);
+            $table->string('name_en', 80)->nullable();
             foreach (self::SIDES as $side) {
                 $table->decimal($side.'_from', 8, 2)->nullable();
                 $table->decimal($side.'_to', 8, 2)->nullable();
@@ -34,8 +34,8 @@ return new class extends Migration
             $table->json('images')->nullable();
             $table->boolean('available')->default(true);
             $table->unsignedTinyInteger('lead_days')->nullable();        // null = the product's own
-            $table->string('note_ar')->nullable();
-            $table->string('note_en')->nullable();
+            $table->string('note_ar', 300)->nullable();
+            $table->string('note_en', 300)->nullable();
             $table->integer('sort')->default(0);
             $table->boolean('is_default')->default(false);
             $table->timestamps();

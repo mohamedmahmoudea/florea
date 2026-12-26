@@ -80,6 +80,7 @@ class OrderItemEditor
             }
             $before = clone $item;
             // the customer's photo stays on the piece: nobody can ask the history for it, and a photo no piece holds is deleted
+            $this->stock->hold([$item->size_id, $row['size_id']]);
             $this->stock->giveBack($item);
             $item->update($row + ['photo_path' => $before->photo_path, 'stock_taken' => null]);
             $this->stock->take($item);

@@ -232,4 +232,17 @@ class OrderTest extends TestCase
         $this->assertSame(['ar' => 'صغير', 'en' => 'Small', 'dimsAr' => '25–30 × 15 سم', 'dimsEn' => '25–30 × 15 cm'], $items[0]['size']);
         $this->assertArrayNotHasKey('size', $items[1]);
     }
+
+    public function test_a_long_note_on_a_cancel_is_kept_whole_beside_what_happened_to_the_stock(): void
+    {
+        $order = $this->placed([['size_id' => $this->large->id]]);
+        $note = str_repeat('س', 255);
+        app(\App\Services\OrderStatusChanger::class)->change($order, OrderStatus::Cancelled, null, $note);
+
+        $notes = \App\Models\OrderEvent::where('order_id', $order->id)->where('status', OrderStatus::Cancelled->value)->orderBy('id')->pluck('note');
+        $this->assertLessThanOrEqual(255, $notes->max(fn ($n) => mb_strlen($n)));
+        $this->assertStringStartsWith($note, $notes->implode(''));
+        $this->assertStringContainsString('رجع للمخزون', $notes->implode(''));
+        $this->assertSame(1, $this->stock($this->large));
+    }
 }

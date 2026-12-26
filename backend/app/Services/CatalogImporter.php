@@ -64,13 +64,15 @@ class CatalogImporter
                     'sort' => $i,
                     // a file without sizes is from a day the product had none: they are switched off, never deleted
                     'sizes_on' => ! empty($p['sizes']),
-                    'price_display' => isset($p['priceView']) && $p['priceView'] !== $view ? $p['priceView'] : null,
+                    'price_display' => $p['own']['priceView'] ?? (isset($p['priceView']) && $p['priceView'] !== $view ? $p['priceView'] : null),
                     'dims' => $p['dims'] ?? null,
                     ...Handmade::fromStore($p['hand'] ?? null),
-                    'custom_size' => isset($p['customSize']) ? CustomSize::fromStore($p['customSize']) : null,
+                    // what the owner's backup keeps though it is switched off (CatalogExporter::toBackup)
+                    ...(isset($p['own']['hand']) ? ['handmade_ar' => $p['own']['hand']['ar'] ?? null, 'handmade_en' => $p['own']['hand']['en'] ?? null] : []),
+                    'custom_size' => isset($p['customSize']) ? CustomSize::fromStore($p['customSize']) : ($p['own']['customSize'] ?? null),
                 ]);
-                if (! empty($p['sizes'])) {
-                    $this->sizes($product, array_values($p['sizes']));
+                if ($sizes = ($p['sizes'] ?? null) ?: ($p['own']['sizes'] ?? null)) {
+                    $this->sizes($product, array_values($sizes), $p['own']['stopped'] ?? []);
                 }
             }
 
@@ -89,8 +91,9 @@ class CatalogImporter
      * a size the file does not know is deleted softly, as from the product's page.
      *
      * @param  list<array<string, mixed>>  $sizes
+     * @param  list<int>  $stopped  the ones stopped by hand, when the file says
      */
-    private function sizes(Product $product, array $sizes): void
+    private function sizes(Product $product, array $sizes, array $stopped): void
     {
         $kept = [];
         foreach ($sizes as $i => $z) {
@@ -107,7 +110,7 @@ class CatalogImporter
                 'old_price' => isset($z['sale']) ? $z['sale']['old'] : ($z['old'] ?? null),
                 'discount_percent' => $z['sale']['percent'] ?? null,
                 'stock' => $stock,
-                'available' => ($z['ok'] ?? true) || $stock === 0,
+                'available' => ! in_array($z['id'], $stopped, true) && (($z['ok'] ?? true) || $stock === 0),
                 'lead_days' => ($z['lead'] ?? $product->lead_days) === $product->lead_days ? null : $z['lead'],
                 'images' => empty($z['images']) ? null : array_values($z['images']),
                 'note_ar' => $z['nAr'] ?? null,

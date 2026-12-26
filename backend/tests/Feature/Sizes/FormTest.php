@@ -130,4 +130,16 @@ class FormTest extends TestCase
         $this->product->update(['cost' => null]);
         $this->get('/admin/costs')->assertOk()->assertSee('مقاسات، من');
     }
+
+    public function test_the_longest_words_the_form_takes_fit_their_columns(): void
+    {
+        // SQLite keeps any length, so the columns are read from the migration itself
+        $migration = file_get_contents(database_path('migrations/2026_12_26_000001_add_product_sizes.php'));
+        $form = file_get_contents(app_path('Services/SizesForm.php'));
+        foreach (['name_ar', 'name_en', 'note_ar', 'note_en', 'sku'] as $field) {
+            preg_match("/string\\('$field', (\\d+)\\)/", $migration, $column);
+            preg_match("/'sizes\\.\\*\\.$field' => \\[.*'max:(\\d+)'/", $form, $rule);
+            $this->assertGreaterThanOrEqual((int) $rule[1], (int) $column[1], $field);
+        }
+    }
 }

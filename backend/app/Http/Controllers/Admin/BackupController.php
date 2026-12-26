@@ -9,7 +9,7 @@ class BackupController extends Controller
 {
     public function __invoke(CatalogExporter $exporter)
     {
-        $json = $exporter->toJson();
+        $json = $exporter->toBackup();
 
         return response()->streamDownload(function () use ($json) {
             echo $json;

@@ -38,6 +38,12 @@ class SizeStock
         collect($items)->sortBy('size_id')->each(fn (OrderItem $i) => $this->take($i));
     }
 
+    /** Before one line moves from a size to another: both are held in the order takeAll() goes by. @param list<?int> $ids */
+    public function hold(array $ids): void
+    {
+        ProductSize::withTrashed()->whereIn('id', array_filter($ids))->orderBy('id')->lockForUpdate()->get();
+    }
+
     /** The line lets go of what it holds: it was removed, or its order ended. */
     public function giveBack(OrderItem $item): int
     {
@@ -101,7 +107,7 @@ class SizeStock
     {
         $took = DB::table('product_sizes')->where('id', $size->id)->where('stock', '>=', $n)->decrement('stock', $n);
         if ($took !== 1) {
-            $left = (int) DB::table('product_sizes')->where('id', $size->id)->value('stock');
+            $left = (int) $size->stock; // read under the lock: a plain read here could be older than the order that took the last one
             throw ValidationException::withMessages(['size_id' => 'مقاس «'.$size->name_ar.'» من «'.$item->name_snapshot.'» '.($left > 0 ? 'باقي منه '.$left.' بس.' : 'خلص.')]);
         }
         $size->refresh()->moved();

@@ -152,6 +152,32 @@ class CatalogExporter
         return $this->encode($this->toArray());
     }
 
+    /**
+     * The owner's backup file: the same catalog, and under a product's `own` what is switched off or that the store is never told, so
+     * bringing it back loses none of it (CatalogImporter). A product with nothing of the kind has no `own`.
+     */
+    public function toBackup(): string
+    {
+        $data = $this->toArray();
+        $products = Product::query()->with('sizes')->whereIn('id', array_column($data['products'], 'id'))->get()->keyBy('id');
+        foreach ($data['products'] as &$row) {
+            $p = $products[$row['id']];
+            $own = array_filter([
+                'priceView' => $p->price_display,
+                'sizes' => $p->sizes_on ? null : $p->sizes->map(fn (ProductSize $z) => self::size($z, $p->images ?? []))->values()->all(),
+                // `ok` is false for one that ran out too: these were stopped by hand
+                'stopped' => $p->sizes->where('available', false)->pluck('id')->values()->all(),
+                'hand' => $p->handmade_note ? null : array_filter(['ar' => $p->handmade_ar, 'en' => $p->handmade_en]),
+                'customSize' => CustomSize::on($p->custom_size) ? null : $p->custom_size,
+            ]);
+            if ($own) {
+                $row['own'] = $own;
+            }
+        }
+
+        return $this->encode($data);
+    }
+
     /** @param array<string, mixed> $data Two-space pretty JSON, unescaped unicode and slashes, trailing newline. */
     public function encode(array $data): string
     {

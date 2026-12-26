@@ -140,4 +140,31 @@ class CatalogTest extends TestCase
         $this->assertFalse($this->product->refresh()->sizes_on);
         $this->assertSame(3, ProductSize::count());
     }
+
+    public function test_the_owners_backup_keeps_what_is_switched_off(): void
+    {
+        $this->small->update(['available' => false, 'stock' => 0]); // stopped by hand, and none left
+        $this->medium->update(['stock' => 0]);
+        $terms = ['on' => false, 'mode' => 'area', 'per' => 900, 'min' => 200];
+        $this->product->update(['price_display' => 'from', 'handmade_note' => false, 'handmade_ar' => 'كلام مقفول', 'custom_size' => $terms]);
+        $public = app(CatalogExporter::class)->toJson();
+        $this->assertStringNotContainsString('كلام مقفول', $public);
+        $this->assertStringNotContainsString('"own"', $public);
+
+        foreach ([true, false] as $on) {
+            $this->product->refresh()->update(['sizes_on' => $on]);
+            $file = app(CatalogExporter::class)->toBackup();
+            $this->product->update(['price_display' => null, 'handmade_ar' => null, 'custom_size' => null, 'sizes_on' => ! $on]);
+            $this->small->fresh()->update(['available' => true]);
+            $this->large->fresh()->delete();
+
+            app(CatalogImporter::class)->import(json_decode($file, true));
+
+            $p = Product::findOrFail($this->product->id);
+            $this->assertSame([$on, 'from', false, 'كلام مقفول', 3], [$p->sizes_on, $p->price_display, $p->handmade_note, $p->handmade_ar, $p->sizes->count()]);
+            $this->assertEquals($terms, $p->custom_size);
+            $this->assertSame([false, true, true], $p->sizes->pluck('available')->all());
+            $this->assertSame($file, app(CatalogExporter::class)->toBackup());
+        }
+    }
 }

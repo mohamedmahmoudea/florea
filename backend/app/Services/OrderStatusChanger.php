@@ -29,12 +29,14 @@ class OrderStatusChanger
                 return false;
             }
             $from = $locked->status;
-            $note = implode(' · ', array_filter([$note, $this->money($locked, $to, $by), $this->stock->moved($locked, $from, $to)])) ?: null;
+            $note = implode(' · ', array_filter([$note, $this->money($locked, $to, $by), $this->stock->moved($locked, $from, $to)]));
             $locked->update(['status' => $to]);
-            OrderEvent::create([
-                'order_id' => $locked->id, 'status' => $to->value,
-                'at' => now(), 'note' => $note, 'user_id' => $by?->id,
-            ]);
+            foreach (mb_str_split($note, 250) ?: [null] as $part) { // the column holds 255: a long one goes on in the next line, whole
+                OrderEvent::create([
+                    'order_id' => $locked->id, 'status' => $to->value,
+                    'at' => now(), 'note' => $part, 'user_id' => $by?->id,
+                ]);
+            }
             $this->monthly->moved($locked, $from, $to, $by); // a cancelled order gives the month's code back
             $order->status = $to;
             $order->syncOriginalAttribute('status');

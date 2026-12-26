@@ -73,11 +73,14 @@ html[lang="en"] .eyebrow{font-family:var(--display);font-style:italic;font-weigh
 .icon-btn.light:hover{background:rgba(247,239,231,.12)}
 
 /* ---------- promo ---------- */
-.promo{background:var(--plum);color:var(--ivory);font-size:13.5px;overflow:hidden;height:36px;display:flex;align-items:center}
+.promo{position:relative;background:var(--plum);color:var(--ivory);font-size:13.5px;overflow:hidden;height:36px;display:flex;align-items:center}
 .promo-track{display:flex;gap:48px;white-space:nowrap;animation:marquee 38s linear infinite;padding-inline-start:48px}
 .promo-track span{display:inline-flex;align-items:center;gap:48px}
 .promo-track span::after{content:"✿";color:var(--rose)}
 html[dir="rtl"] .promo-track{animation-name:marquee-rtl}
+.promo-x{position:absolute;inset-block:0;inset-inline-end:0;width:48px;padding:0;border:0;background:var(--plum);color:inherit;display:grid;place-items:center;cursor:pointer;box-shadow:0 0 14px 10px var(--plum)}
+.promo-x svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.promo-x:focus-visible{outline-offset:-4px}
 @keyframes marquee{to{transform:translateX(-50%)}}
 @keyframes marquee-rtl{to{transform:translateX(50%)}}
 

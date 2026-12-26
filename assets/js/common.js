@@ -152,7 +152,7 @@
       dims: { units: { cm: "سم", mm: "مم", m: "متر" }, long: { l: "الطول", w: "العرض", h: "الارتفاع", d: "القطر" }, d: "قطر", row: (a, b, unit) => b === null ? `${a} ${unit}` : `من ${a} إلى ${b} ${unit}` },
       all: "الكل", allGifts: "كل الهدايا", sortBest: "ترشيحاتنا", sortNew: "الجديد الأول", sortLow: "السعر من الأقل", sortHigh: "السعر من الأعلى", more: n => `اعرض هدايا كمان (فاضل ${Number(n).toLocaleString("ar-EG")})`, best: "الأكثر طلباً", isNew: "جديد", quick: "أضف للشنطة", added: "اتضافت للشنطة 🤍", empty: "الشنطة لسه فاضية", emptyCta: "اختار هدية",
       deposit: p => `العربون (${Number(p).toLocaleString("ar-EG")}٪)`, colors: "الألوان", card: "الكارت", remove: "شيل", copied: "اتنسخ الطلب، ابعته لنا على انستجرام", copyFail: "ماقدرناش ننسخ الطلب تلقائي. انسخ النص اللي تحت بإيدك وابعته لنا على انستجرام.",
-      searchTitle: "دوّر على هديتك", favTitle: "مفضّلتك", close: "اقفل", favItem: "المفضّلة",
+      searchTitle: "دوّر على هديتك", favTitle: "مفضّلتك", close: "اقفل", promoClose: "اقفل شريط الإعلانات", favItem: "المفضّلة",
       searchPh: "اكتب اسم هدية أو وصفها", searchHint: "اكتب كلمة أو اتنين، زي «توليب» أو «ميدالية»، وهنوريك الهدايا المناسبة.",
       noResults: "مالقيناش حاجة بالاسم ده. جرّب كلمة تانية، أو اتفرّج على كل الهدايا.", favEmpty: "لسه مفيش هدية في مفضّلتك. دوس على القلب جنب أي هدية تعجبك وهتلاقيها هنا.",
       count: n => n === 1 ? "نتيجة واحدة" : n === 2 ? "نتيجتين" : n <= 10 ? `${n.toLocaleString("ar-EG")} نتايج` : `${n.toLocaleString("ar-EG")} نتيجة`,
@@ -191,7 +191,7 @@
       dims: { units: { cm: "cm", mm: "mm", m: "m" }, long: { l: "Length", w: "Width", h: "Height", d: "Diameter" }, d: "diameter", row: (a, b, unit) => b === null ? `${a} ${unit}` : `${a} to ${b} ${unit}` },
       all: "All", allGifts: "All gifts", more: n => `Show more gifts (${n} left)`, sortBest: "Featured", sortNew: "Newest first", sortLow: "Price: low to high", sortHigh: "Price: high to low", best: "Most loved", isNew: "New", quick: "Add to bag", added: "Added to your bag 🤍", empty: "Your bag is empty", emptyCta: "Find a gift",
       deposit: p => `Deposit (${p}%)`, colors: "Colours", card: "Card", remove: "Remove", copied: "Order copied. Send it to us on Instagram", copyFail: "We couldn't copy your order automatically. Copy the text below yourself and send it to us on Instagram.",
-      searchTitle: "Find your gift", favTitle: "Your favourites", close: "Close", favItem: "Favourite",
+      searchTitle: "Find your gift", favTitle: "Your favourites", close: "Close", promoClose: "Close the announcement bar", favItem: "Favourite",
       searchPh: "Type a gift name or description", searchHint: "Type a word or two, like “tulip” or “medal”, and we'll show matching gifts.",
       noResults: "We couldn't find anything with that name. Try another word, or browse all the gifts.", favEmpty: "No favourites yet. Tap the heart on any gift you like and it will be waiting here.",
       count: n => n === 1 ? "1 result" : `${n} results`,
@@ -621,10 +621,25 @@
     else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   };
 
+  /* what the visitor closes in one visit stays closed for that visit only; blocked storage: until the page is left */
+  const visit = {}, ssGet = k => { try { return window.sessionStorage.getItem(k); } catch { return visit[k] || null; } };
+  const ssSet = (k, v) => { visit[k] = v; try { window.sessionStorage.setItem(k, v); } catch { /* kept above */ } };
+  /* the moving bar: on/off and whether it has a close button come from the dashboard (settings.promo, missing = yes). Closed, it is
+     back on the next visit, or at once when its line changes; the key is the same in both languages */
   function renderPromo() {
     /* an active season (theme.js) brings its own line; otherwise the catalog promo */
-    const t = (FL.seasonPromo && FL.seasonPromo()) || (FL.catalog.settings.promo && tx(FL.catalog.settings.promo));
-    $("#promo").hidden = !t;
+    const p = FL.catalog.settings.promo || {}, season = FL.seasonPromo && FL.seasonPromo();
+    const t = p.on === false ? "" : season || (FL.catalog.settings.promo && tx(p)), key = season ? `season:${FL.theme.season}` : `${p.ar}|${p.en}`;
+    const box = $("#promo"), can = p.closable !== false;
+    box.hidden = !t || (can && ssGet("fl-promo-closed") === key);
+    let x = $(".promo-x", box);
+    if (t && can && !x) {
+      x = document.createElement("button");
+      x.type = "button"; x.className = "promo-x";
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      box.append(x);
+    }
+    if (x) { x.hidden = !can; x.setAttribute("aria-label", u().promoClose); x.onclick = () => { ssSet("fl-promo-closed", key); box.hidden = true; }; }
     if (t) $("#promo-track").innerHTML = Array.from({ length: 6 }, (_, i) => `<span${i ? ' aria-hidden="true"' : ""}>${esc(t)}</span>`).join("");
   }
   function renderGov() {

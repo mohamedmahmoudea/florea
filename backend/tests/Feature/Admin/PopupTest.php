@@ -123,6 +123,27 @@ class PopupTest extends TestCase
         $this->put('/admin/popup', $this->form())->assertSessionHasErrors('items');
     }
 
+    public function test_how_often_it_comes_back_is_saved_and_is_not_new_content(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->assertArrayNotHasKey('repeat', $this->popup()); // the usual week is not said
+        $this->put('/admin/popup', $this->form())->assertSessionHasNoErrors();
+        $version = $this->popup()['version'];
+
+        $this->put('/admin/popup', $this->form(['repeat' => 'days', 'days' => '14']))->assertSessionHasNoErrors();
+        $this->assertSame([14, $version], [$this->popup()['days'], $this->popup()['version']]);
+        $this->put('/admin/popup', $this->form(['repeat' => 'visit', 'days' => '']))->assertSessionHasNoErrors();
+        $this->assertSame(['visit', 14, $version], [$this->popup()['repeat'], $this->popup()['days'], $this->popup()['version']]);
+        $this->put('/admin/popup', $this->form())->assertSessionHasNoErrors(); // a form without them leaves them
+        $this->assertSame('visit', $this->popup()['repeat']);
+
+        $this->get('/admin/popup')->assertOk()->assertSee('<option value="visit" selected>في كل زيارة</option>', false);
+
+        foreach ([['repeat' => 'always'], ['repeat' => 'days', 'days' => ''], ['repeat' => 'days', 'days' => '0'], ['repeat' => 'days', 'days' => '31']] as $bad) {
+            $this->put('/admin/popup', $this->form($bad))->assertSessionHasErrors(isset($bad['days']) ? 'days' : 'repeat');
+        }
+    }
+
     public function test_free_text_lines_from_an_older_setting_are_dropped(): void
     {
         Setting::current()->update(['popup' => ['on' => true, 'style' => 'list', 'title' => ['ar' => 'عروض', 'en' => ''], 'lines' => ['ar' => ['كل حاجة بنص التمن'], 'en' => []]]]);

@@ -1,18 +1,19 @@
 /* The first-visit popup, set from the dashboard («المزيد ← نافذة العروض», catalog settings.popup, backend App\Support\Popup):
    - "photo" (the default, and the popup the store had before the setting existed): one product with its photo, its price and its
      old price, read from the product itself, so the bag charges exactly what the popup says. Hide the product, or take its old
-     price away, and the popup goes with it. Shown at most once a week, and again when the dashboard changes it.
+     price away, and the popup goes with it.
    - "list": the logo, a title and 1 to 6 offers, with an optional button. Each offer is a product the admin ticked, and its line is
      written here from the product (name, price, old price) and links to it: nothing in the list is free text, so the bag charges
      what the list says. A product without an old price (the offer ended) or hidden drops out; an empty list is not shown.
-     Shown once per version.
+   How often the same visitor sees it is set there too (repeat): every `days` days (7 when nothing is said), on every visit, or once;
+   and again as soon as its content changes (version). Whatever the setting, one window a visit: this one or the monthly code's.
    on:false, or a day outside start/end, shows nothing. The static catalog (no popup setting) behaves like the default.
    Not loaded on the tracking page, never shown on the family-of-shops pages (body.fam-page: the visitor is busy with a picture that
    opens cards of its own) nor on a guide (body.guide-page: people land there from a search), and it waits while any other dialog is open.
    The monthly code's window comes first (monthly.js): this one waits while that has its turn, and leaves the page alone once it was shown. */
 (() => {
-  const FL = window.FL, KEY = "fl-offer", SEEN = "fl-offer-seen", WEEK = 7 * 864e5, WAIT = 9000;
-  const DEFAULTS = { on: true, style: "photo", product: "set-rose-letter", title: { ar: "", en: "" }, items: [], cta: { ar: "", en: "" }, link: "", start: null, end: null, version: "" };
+  const FL = window.FL, KEY = "fl-offer", SEEN = "fl-offer-seen", VISIT = "fl-popup-visit", DAY = 864e5, WAIT = 9000;
+  const DEFAULTS = { on: true, style: "photo", product: "set-rose-letter", title: { ar: "", en: "" }, items: [], cta: { ar: "", en: "" }, link: "", start: null, end: null, repeat: "days", days: 7, version: "" };
   const T = {
     ar: { title: "بوكيه ومعاه حرفها", text: (p, o, s) => `بوكيه وسط وميدالية بأول حرف من اسمها ${s ? "يبدأ من " : "بـ"}${p} جنيه بدل ${o}.`, cta: "شوف الباكدج", text2: (p, o, s) => `${s ? "يبدأ من " : "بـ"}${p} جنيه بدل ${o}.`, see: "شوفه", line: (p, o, s) => `${s ? "من " : ""}${p} ج بدل ${o}` },
     en: { title: "A bouquet with her letter", text: (p, o, s) => `A medium bouquet and a keyring with the first letter of her name, ${s ? "from " : ""}EGP ${p} instead of EGP ${o}.`, cta: "See the set", text2: (p, o, s) => `${s ? "From " : ""}EGP ${p} instead of EGP ${o}.`, see: "See it", line: (p, o, s) => `${s ? "from " : ""}EGP ${p} instead of ${o}` }
@@ -25,10 +26,11 @@
   /* private mode or blocked storage: no memory of the last time, so stay quiet instead of showing it on every page */
   const seen = p => {
     try { window.localStorage.getItem(KEY); } catch { return true; }
-    const last = get(SEEN);
-    if (p.style === "list") return last === p.version;
-    /* the photo popup keeps its weekly rhythm; a visitor from before versions existed (no SEEN yet) is not shown it again early */
-    return (last === null || last === p.version) && Date.now() - (+get(KEY) || 0) < WEEK;
+    try { if (window.sessionStorage.getItem(VISIT)) return true; } catch { return true; }
+    const last = get(SEEN), at = +get(KEY) || 0;
+    /* a visitor from before versions existed (no SEEN yet) is not shown it again early */
+    if (!at || (last !== null && last !== p.version) || p.repeat === "visit") return false;
+    return p.repeat === "once" || Date.now() - at < (p.days || 7) * DAY;
   };
   /* "YYYY-MM-DD" of today in Cairo, compared with the dashboard's days (both inclusive) */
   const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -85,6 +87,7 @@
     d.showModal();
     put(KEY, String(Date.now()));
     put(SEEN, p.version);
+    try { window.sessionStorage.setItem(VISIT, "1"); } catch { /* seen() already said no */ }
   }
   if ("HTMLDialogElement" in window) setTimeout(show, WAIT);
 })();

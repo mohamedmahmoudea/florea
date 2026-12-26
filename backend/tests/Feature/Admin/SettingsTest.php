@@ -49,6 +49,24 @@ class SettingsTest extends TestCase
         $this->assertStringContainsString('value="florea.eg"', $html);
     }
 
+    public function test_the_moving_bar_has_a_switch_and_the_owner_says_whether_it_can_be_closed(): void
+    {
+        $promo = fn () => $this->getJson('/api/catalog')->json('settings.promo');
+        $this->assertSame(['ar', 'en'], array_keys($promo())); // as it was: shown, with its close button
+
+        $this->putJson('/admin/settings', $this->settings(['promo_form' => '1', 'promo_closable' => '1']))->assertOk();
+        $this->assertFalse($promo()['on']);
+        $this->assertSame('شحن مجاني', $promo()['ar']); // the text waits for the switch
+        $this->putJson('/admin/settings', $this->settings())->assertOk(); // a form without the switches leaves them
+        $this->assertFalse($promo()['on']);
+        $html = $this->get('/admin/settings')->assertOk()->assertSee('الشريط المتحرك')->getContent();
+        $this->assertDoesNotMatchRegularExpression('/name="promo_on" value="1"\s+checked/', $html);
+        $this->assertMatchesRegularExpression('/name="promo_closable" value="1"\s+checked/', $html);
+
+        $this->putJson('/admin/settings', $this->settings(['promo_form' => '1', 'promo_on' => '1']))->assertOk();
+        $this->assertSame(['شحن مجاني', false, false], [$promo()['ar'], $promo()['closable'], isset($promo()['on'])]);
+    }
+
     public function test_empty_instagram_is_allowed(): void
     {
         $this->putJson('/admin/settings', $this->settings(['instagram' => '']))->assertOk();

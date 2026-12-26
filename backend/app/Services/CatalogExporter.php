@@ -27,7 +27,9 @@ class CatalogExporter
                 'instagram' => (string) $s->instagram,
                 'depositPercent' => (int) $s->deposit_percent,
                 'governorates' => array_values($s->governorates ?? []),
-                'promo' => ['ar' => (string) $s->promo_ar, 'en' => (string) $s->promo_en],
+                // the moving bar: shown, with a close button, unless it says otherwise (null: a row made before the two switches)
+                'promo' => ['ar' => (string) $s->promo_ar, 'en' => (string) $s->promo_en,
+                    ...($s->promo_on === false ? ['on' => false] : []), ...($s->promo_closable === false ? ['closable' => false] : [])],
                 'theme' => [
                     'mood' => $s->theme['mood'] ?? config('florea.theme.default.mood'),
                     'season' => $s->theme['season'] ?? config('florea.theme.default.season'),

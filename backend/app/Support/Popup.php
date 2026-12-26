@@ -11,12 +11,18 @@ namespace App\Support;
  *   its discount drops out of the list, and a list with nothing left is not shown. There is no free text for offers.
  * Stored in settings.popup; null means the default below, which is the popup the store had before this setting existed.
  * `version` changes whenever the content changes, so a visitor who closed one popup sees the next one.
+ * `repeat` says how often the same visitor sees the same popup: every `days` days, on every visit, or once. It is not content: changing
+ * it does not bring the popup back to anyone.
  */
 class Popup
 {
     public const STYLES = ['photo', 'list'];
 
     public const MAX_ITEMS = 6;
+
+    public const REPEAT = ['days', 'visit', 'once'];
+
+    public const MAX_DAYS = 30;
 
     public static function defaults(): array
     {
@@ -30,6 +36,8 @@ class Popup
             'link' => '',
             'start' => null,
             'end' => null,
+            'repeat' => 'days',
+            'days' => 7,
         ];
     }
 
@@ -55,15 +63,19 @@ class Popup
             'link' => is_string($s['link'] ?? null) && self::linkOk($s['link']) ? $s['link'] : '',
             'start' => $date($s['start'] ?? null),
             'end' => $date($s['end'] ?? null),
+            'repeat' => in_array($s['repeat'] ?? null, self::REPEAT, true) ? $s['repeat'] : $d['repeat'],
+            'days' => max(1, min(self::MAX_DAYS, (int) ($s['days'] ?? $d['days']) ?: $d['days'])),
         ];
     }
 
-    /** What the store reads (catalog settings.popup): the full shape plus its version. */
+    /** What the store reads (catalog settings.popup): the full shape plus its version. The usual rhythm is not said. */
     public static function forStore(mixed $stored): array
     {
         $p = self::normalize($stored);
+        $again = ['repeat' => $p['repeat'], 'days' => $p['days']];
+        $p = array_diff_key($p, $again);
 
-        return $p + ['version' => substr(sha1(json_encode($p, JSON_UNESCAPED_UNICODE)), 0, 10)];
+        return $p + array_diff_assoc($again, ['repeat' => 'days', 'days' => 7]) + ['version' => substr(sha1(json_encode($p, JSON_UNESCAPED_UNICODE)), 0, 10)];
     }
 
     /** A page of the store (/…, #…, ?…) or an https address. */

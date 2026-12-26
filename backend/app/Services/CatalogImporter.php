@@ -28,6 +28,8 @@ class CatalogImporter
                 'governorates' => $s['governorates'] ?? [],
                 'promo_ar' => $s['promo']['ar'] ?? '',
                 'promo_en' => $s['promo']['en'] ?? '',
+                'promo_on' => $s['promo']['on'] ?? true,
+                'promo_closable' => $s['promo']['closable'] ?? true,
                 'theme' => $theme,
                 // a catalog.json without a popup (the older backups) keeps the default one
                 'popup' => isset($s['popup']) ? Popup::normalize($s['popup']) : null,

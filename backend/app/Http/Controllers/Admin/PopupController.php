@@ -43,10 +43,14 @@ class PopupController extends Controller
             'link' => ['nullable', 'string', 'max:300'],
             'start' => ['nullable', 'date_format:Y-m-d'],
             'end' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start'],
+            'repeat' => ['sometimes', Rule::in(Popup::REPEAT)],
+            'days' => ['sometimes', 'nullable', 'required_if:repeat,days', 'integer', 'between:1,'.Popup::MAX_DAYS],
         ], [
             'style.*' => 'اختار شكل النافذة.',
             'product.exists' => 'المنتج ده مش موجود.',
             'end.after_or_equal' => 'يوم النهاية لازم يكون بعد يوم البداية أو نفس اليوم.',
+            'repeat.*' => 'اختار إمتى تظهر للزائر نفسه.',
+            'days.*' => 'اكتب عدد أيام من 1 لـ '.Popup::MAX_DAYS.'.',
             'date_format' => 'اكتب التاريخ صح.',
             'max' => 'الكلام أطول من المسموح.',
         ]);
@@ -88,6 +92,8 @@ class PopupController extends Controller
             'link' => trim((string) ($data['link'] ?? '')),
             'start' => $data['start'] ?? null,
             'end' => $data['end'] ?? null,
+            'repeat' => $data['repeat'] ?? $current['repeat'],
+            'days' => $data['days'] ?? $current['days'],
         ])]);
 
         return $this->saved($request, $on ? 'اتحفظت النافذة، وهتظهر في المتجر خلال دقيقة' : 'النافذة اتقفلت، ومش هتظهر لحد في المتجر', url('/admin/popup'));

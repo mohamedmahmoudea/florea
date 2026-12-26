@@ -68,7 +68,7 @@
 
   <section class="card stack" aria-labelledby="g-popup">
     <h2 id="g-popup">النافذة عند فتح الموقع</h2>
-    <label class="check"><input type="checkbox" name="popup[on]" value="1" @checked($tick('popup.on', $s['popup']['on']))><span><strong>النافذة شغّالة</strong><br><small class="muted">للزائر: «سجّل واحصل على خصم كل شهر». ولو نافذة العروض عليها الدور في نفس الصفحة، دي الأول والعروض تستنى الصفحة الجاية.</small></span></label>
+    <label class="check"><input type="checkbox" name="popup[on]" value="1" @checked($tick('popup.on', $s['popup']['on']))><span><strong>النافذة شغّالة</strong><br><small class="muted">للزائر: «سجّل واحصل على خصم كل شهر». ولو نافذة العروض عليها الدور في نفس الزيارة، دي الأول والعروض تستنى الزيارة الجاية.</small></span></label>
     <label class="check"><input type="checkbox" name="popup[members]" value="1" @checked($tick('popup.members', $s['popup']['members']))><span>وفكّر صاحب الحساب بكوده لو لسه ما استخدمهوش</span></label>
     <div class="row row--2">
       <label class="check"><input type="checkbox" name="popup[mobile]" value="1" @checked($tick('popup.mobile', $s['popup']['mobile']))><span>على الموبايل</span></label>

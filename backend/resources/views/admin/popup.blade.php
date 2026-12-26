@@ -77,7 +77,21 @@
     <p class="hint">فاضيين = النافذة شغّالة على طول طول ما العلامة اللي فوق متعلّمة. آخر يوم بيكون محسوب كله.</p>
   </div>
 
+  <div class="card stack">
+    <h2>تظهر كل قد إيه</h2>
+    <div class="row row--2">
+      <div class="field"><label for="repeat">تظهر للزائر نفسه</label>
+        <select id="repeat" name="repeat">
+          @foreach (['days' => 'مرة كل عدد من الأيام', 'visit' => 'في كل زيارة', 'once' => 'مرة واحدة لكل زائر'] as $k => $name)
+            <option value="{{ $k }}" @selected(old('repeat', $p['repeat']) === $k)>{{ $name }}</option>
+          @endforeach
+        </select>{!! $err('repeat') !!}</div>
+      <div class="field"><label for="days">كل كام يوم</label><input type="number" id="days" name="days" value="{{ $v('days', $p['days']) }}" min="1" max="{{ \App\Support\Popup::MAX_DAYS }}" inputmode="numeric" dir="ltr"><p class="hint">لو اخترت «مرة كل عدد من الأيام».</p>{!! $err('days') !!}</div>
+    </div>
+    <p class="hint">لو الزائر قفلها، مش بتظهر له تاني في نفس الزيارة مهما كان الاختيار. ونافذة واحدة بس في الزيارة: دي، أو نافذة كود الخصم الشهري لو شغّالة.</p>
+  </div>
+
   <button type="submit" class="btn btn--primary btn--block">احفظ النافذة</button>
-  <p class="hint muted">التغيير بيوصل المتجر خلال دقيقة. أي تعديل في النافذة بيخلّي النافذة تظهر تاني للي قفلها قبل كده.</p>
+  <p class="hint muted">التغيير بيوصل المتجر خلال دقيقة. أي تعديل في كلام النافذة أو عروضها بيخلّيها تظهر تاني للي قفلها قبل كده، من الزيارة الجاية.</p>
 </form>
 @endsection

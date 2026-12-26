@@ -58,6 +58,8 @@ class SettingsController extends Controller
             'governorates' => $govs,
             'promo_ar' => (string) ($data['promo_ar'] ?? ''),
             'promo_en' => (string) ($data['promo_en'] ?? ''),
+            // the two switches say nothing when they are off: only a form that has them may change them
+            ...($request->boolean('promo_form') ? ['promo_on' => $request->boolean('promo_on'), 'promo_closable' => $request->boolean('promo_closable')] : []),
             'pixel_id' => $data['pixel_id'] ?? null,
             'ga4_id' => $data['ga4_id'] ?? null,
             ...(isset($data['price_display']) ? ['price_display' => $data['price_display']] : []),

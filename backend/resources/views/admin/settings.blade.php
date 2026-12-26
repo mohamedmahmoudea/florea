@@ -12,6 +12,14 @@
   <div class="field" style="max-width:240px"><label for="deposit_percent">نسبة العربون %</label><input type="number" id="deposit_percent" name="deposit_percent" value="{{ $v('deposit_percent', 50) }}" min="0" max="100" step="1" inputmode="numeric" required>@error('deposit_percent')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   <div class="field"><label for="governorates">المحافظات اللي بتوصّل لها</label><textarea id="governorates" name="governorates" rows="8" required>{{ old('governorates', implode("\n", $s->governorates ?? [])) }}</textarea><p class="hint">محافظة في كل سطر، من غير تكرار.</p>@error('governorates')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   <div class="field" style="max-width:320px"><label for="price_display">سعر المنتج اللي ليه مقاسات</label><select id="price_display" name="price_display"><option value="from" @selected($v('price_display', 'from') === 'from')>يبدأ من 150 ج.م</option><option value="range" @selected($v('price_display') === 'range')>150 – 450 ج.م</option></select><p class="hint">شكل السعر على كارت المنتج. ممكن تغيّره لمنتج لوحده من صفحته.</p></div>
+  <div class="stack">
+    <h2>الشريط المتحرك</h2>
+    <input type="hidden" name="promo_form" value="1">
+    @php $tick = fn ($k) => old('promo_form') ? (bool) old($k) : ($s->{$k} ?? true); @endphp
+    <label class="check"><input type="checkbox" name="promo_on" value="1" @checked($tick('promo_on'))><span><strong>الشريط شغّال</strong> — شيل العلامة علشان تقفله خالص من المتجر.</span></label>
+    <label class="check"><input type="checkbox" name="promo_closable" value="1" @checked($tick('promo_closable'))><span><strong>الزائر يقدر يقفله</strong> — القفل للزيارة دي بس، وبيرجع في الزيارة الجاية أو لو غيّرت الكلام.</span></label>
+    <p class="hint">لو فيه موسم شغّال من «المظهر»، جملة الموسم هي اللي بتظهر في الشريط.</p>
+  </div>
   <div class="field"><label for="promo_ar">الشريط الترويجي بالعربي</label><input type="text" id="promo_ar" name="promo_ar" value="{{ $v('promo_ar') }}" maxlength="200">@error('promo_ar')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   <div class="field"><label for="promo_en">الشريط الترويجي بالإنجليزي</label><input type="text" id="promo_en" name="promo_en" value="{{ $v('promo_en') }}" dir="ltr" maxlength="200">@error('promo_en')<p class="field-error" role="alert">{{ $message }}</p>@enderror</div>
   <div>

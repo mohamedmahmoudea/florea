@@ -272,7 +272,7 @@
   function clear(form) { form.querySelectorAll(".field-error, .form-error").forEach(function (n) { n.remove(); }); form.querySelectorAll('[aria-invalid="true"]').forEach(function (n) { n.removeAttribute("aria-invalid"); }); }
   function top(form, message, buttons) { var b = h("div", { class: "form-error", role: "alert" }, h("span", {}, message), buttons || []); form.prepend(b); b.scrollIntoView({ block: "center", behavior: "smooth" }); }
   function show(form, data) {
-    var first = null, rest = [];
+    var items = [], rest = [];
     Object.keys(data.errors || {}).forEach(function (key) {
       /* the hub may name a deeper or a shallower place than the field has */
       var path = key, el = null;
@@ -281,11 +281,10 @@
       el.append(h("p", { class: "field-error", role: "alert" }, data.errors[key]));
       var c = el.querySelector("input, select, textarea, button");
       if (c) c.setAttribute("aria-invalid", "true");
-      for (var d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
-      first = first || c || el;
+      items.push({ el: c || el, text: data.errors[key] });
     });
-    top(form, [data.message].concat(rest).join(" "));
-    if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    top(form, [data.message].concat(rest).join(" "), items.length > 1 ? [FA.errorList(form, items)] : []);
+    if (items.length === 1) FA.goTo(items[0].el);
   }
 
   function save(part, again) {

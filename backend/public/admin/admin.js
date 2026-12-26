@@ -101,26 +101,71 @@
     return form.querySelector('[name="' + name + '"]') || form.querySelector('[name="' + parts[0] + '[]"]') || form.querySelector('[name="' + parts[0] + '"]');
   }
 
-  function showErrors(form, errors) {
-    var first = null, top = null;
-    Object.keys(errors || {}).forEach(function (key) {
-      var el = fieldFor(form, key);
-      var p = document.createElement("p");
-      p.className = "field-error";
-      p.setAttribute("role", "alert");
-      p.textContent = [].concat(errors[key])[0];
-      if (el) {
-        el.setAttribute("aria-invalid", "true");
-        var box = el.closest(".field") || el.parentNode;
-        box.appendChild(p);
-        if (!first) first = el;
-      } else {
-        form.insertBefore(p, form.firstChild);
-        top = p;
+  /* What the page calls a field: its label, after the row it is in («بند 2: الكمية»، «يناير 2027: القيمة»). */
+  function nameOf(form, el) {
+    var field = el.closest(".field"), own = el.closest("label"), row = el.closest("[data-row]"), fold = el.closest("details");
+    var label = (el.id && form.querySelector('label[for="' + el.id + '"]')) || (own && (own.querySelector("strong") || own)) || (field && field.querySelector("label, .label"));
+    var group = row ? row.querySelector("[data-row-title]") : fold && form.contains(fold) ? fold.querySelector("summary b, summary") : null;
+    return [group && group.firstChild, label].map(function (n) { return n ? n.textContent.replace("(اختياري)", "").replace(/\s+/g, " ").trim() : ""; }).filter(Boolean).join(": ");
+  }
+
+  FA.goTo = function (el) {
+    for (var d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+    if (!el.getClientRects().length) { // a hidden value: what the person sees for it is in the same field
+      var field = el.closest(".field");
+      el = (field && Array.prototype.filter.call(field.querySelectorAll("input,select,textarea,button"), function (c) { return c.getClientRects().length; })[0]) || field || el;
+    }
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  /* Every refused field by its name and what is wrong in it; a tap leads to it. `items`: { el, text }, el null = no field here. */
+  FA.errorList = function (form, items) {
+    var ul = document.createElement("ul");
+    ul.className = "form-error__list";
+    items.forEach(function (it) {
+      var li = document.createElement("li"), name = it.el ? nameOf(form, it.el) : "", line = document.createElement(it.el ? "button" : "p");
+      if (name) { var b = document.createElement("strong"); b.textContent = name + ": "; line.appendChild(b); }
+      line.appendChild(document.createTextNode(it.text));
+      if (it.el) {
+        line.type = "button";
+        var go = document.createElement("span");
+        go.textContent = "روح للخانة";
+        line.appendChild(go);
+        line.addEventListener("click", function () { FA.goTo(it.el); });
       }
+      li.appendChild(line);
+      ul.appendChild(li);
     });
-    if (first) { first.focus(); first.scrollIntoView({ block: "center", behavior: "smooth" }); }
-    else if (top) top.scrollIntoView({ block: "center", behavior: "smooth" }); // an error of no field, above a button far below
+    return ul;
+  };
+
+  function showErrors(form, errors) {
+    var items = Object.keys(errors || {}).map(function (key) {
+      var el = fieldFor(form, key), text = [].concat(errors[key])[0];
+      if (el) {
+        var p = document.createElement("p");
+        p.className = "field-error";
+        p.setAttribute("role", "alert");
+        p.textContent = text;
+        el.setAttribute("aria-invalid", "true");
+        (el.closest(".field") || el.parentNode).appendChild(p);
+      }
+      return { el: el, text: text };
+    });
+    if (!items.length) return;
+    items.sort(function (x, y) { return !x.el || !y.el ? (x.el ? 1 : 0) - (y.el ? 1 : 0) : x.el.compareDocumentPosition(y.el) & 4 ? -1 : 1; }); // as they stand on the page
+    if (items.length === 1 && items[0].el) { FA.goTo(items[0].el); return; } // one field: straight to it
+    var box = document.createElement("div"), n = items.length, count = document.createElement("p");
+    box.className = "form-error";
+    box.setAttribute("role", "alert");
+    box.tabIndex = -1;
+    count.textContent = n === 2 ? "فيه خانتين محتاجين يتصلّحوا:" : "فيه " + n + (n <= 10 ? " خانات" : " خانة") + " محتاجة تتصلّح:";
+    if (n > 1) box.appendChild(count);
+    box.appendChild(FA.errorList(form, items));
+    form.insertBefore(box, form.firstChild);
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   function showOffline(form, retry) {

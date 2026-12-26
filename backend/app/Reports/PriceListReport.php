@@ -3,36 +3,41 @@
 namespace App\Reports;
 
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Reports\Kit\Column;
 use App\Reports\Kit\Report;
 use App\Reports\Kit\Section;
 
-/** «قائمة الأسعار»: every product as it is now, in the store's own order. The shop makes to order, so there is no stock to list. */
+/** «قائمة الأسعار»: every product as it is now, in the store's own order; one sold in sizes has a row for each. */
 final class PriceListReport
 {
     public static function make(): Report
     {
-        $rows = Product::query()->with('category')->orderBy('sort')->orderBy('id')->get()->map(function (Product $p) {
-            $sale = $p->salePrice();
+        $lines = Product::query()->with(['category', 'sizes'])->orderBy('sort')->orderBy('id')->get()
+            ->flatMap(fn (Product $p) => $p->sized() ? $p->sizes->map(fn (ProductSize $z) => [$p, $z]) : [[$p, null]]);
+        $rows = $lines->map(function (array $line) {
+            [$p, $z] = $line;
+            $sale = ($z ?? $p)->salePrice();
+            $cost = $z ? $z->unitCost() : $p->cost;
 
             return [
-                'name' => $p->name_ar,
+                'name' => $p->name_ar.($z ? ' - '.$z->name_ar : ''),
                 'code' => $p->id,
                 'category' => $p->category?->name_ar,
-                'price' => $p->struckPrice() ?? $sale,
+                'price' => ($z ?? $p)->struckPrice() ?? $sale,
                 'sale' => $sale,
                 'state' => $p->visible ? ($p->category?->visible ? 'ظاهر' : 'فئته مخفية') : 'مخفي',
-                'cost' => $p->cost,
-                'profit' => $p->cost === null ? null : $sale - $p->cost,
-                'margin' => $p->margin(),
-                'lead' => (int) $p->lead_days,
-                'name_en' => $p->name_en,
+                'cost' => $cost,
+                'profit' => $cost === null ? null : $sale - $cost,
+                'margin' => Product::marginOf($sale, $cost),
+                'lead' => $z ? $z->leadDays() : (int) $p->lead_days,
+                'name_en' => $p->name_en.($z ? ' - '.($z->name_en ?: $z->name_ar) : ''),
             ];
         });
         $known = $rows->whereNotNull('cost');
 
         return new Report('prices', 'قائمة الأسعار', 'الأسعار النهارده', [
-            ['label' => 'المنتجات', 'value' => $rows->count(), 'type' => Column::INT, 'hint' => $rows->where('state', 'ظاهر')->count().' ظاهر في المتجر'],
+            ['label' => 'المنتجات', 'value' => $rows->unique('code')->count(), 'type' => Column::INT, 'hint' => $rows->where('state', 'ظاهر')->unique('code')->count().' ظاهر في المتجر'],
             ['label' => 'عليها خصم', 'value' => $rows->filter(fn ($r) => $r['price'] > $r['sale'])->count(), 'type' => Column::INT],
             ['label' => 'من غير تكلفة', 'value' => $rows->count() - $known->count(), 'type' => Column::INT],
             ['label' => 'متوسط الهامش', 'value' => $known->isEmpty() ? null : round((float) $known->avg('margin'), 1), 'type' => Column::PERCENT, 'hint' => 'للمنتجات اللي ليها تكلفة'],

@@ -4,6 +4,7 @@ namespace App\Services\Family;
 
 use App\Services\CatalogExporter;
 use App\Services\StorePages;
+use App\Support\Merchant\MerchantFeed;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 
@@ -37,12 +38,13 @@ class FamilyFeed
             $out[] = [
                 'id' => $p['id'],
                 'title' => ['ar' => $p['ar'], 'en' => $p['en'] ?: $p['ar']],
+                'description' => ['ar' => trim(strip_tags($p['dAr'])), 'en' => trim(strip_tags($p['dEn'] ?: $p['dAr']))],
                 'url' => ['ar' => $this->pages->url($p['id']), 'en' => $this->pages->url($p['id'], 'en')],
                 'image' => $this->image($p['images'][0]),
                 'price' => $p['price'],
                 'old_price' => $p['old'] !== null && $p['old'] > $p['price'] ? $p['old'] : null,
                 'currency' => 'EGP',
-                'available' => true,
+                'available' => MerchantFeed::open($p),
                 'category' => ['id' => $c['id'], 'title' => ['ar' => $c['ar'], 'en' => $c['en'] ?: $c['ar']]],
                 'kind' => 'handmade',
                 'images' => array_map($this->picture(...), array_slice($p['images'], 0, self::IMAGES)),

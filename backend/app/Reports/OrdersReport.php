@@ -137,7 +137,7 @@ final class OrdersReport
             'total' => $sale ? $o->total() : null,
             'paid' => $paid,
             'remaining' => $sale ? max(0, $o->balance()) : null,
-            'items' => $o->items->map(fn ($i) => $i->name_snapshot.($i->qty > 1 ? ' × '.$i->qty : '').($i->colors ? ' ('.$i->colors.')' : ''))->implode('، '),
+            'items' => $o->items->map(fn ($i) => $i->fullName().($i->qty > 1 ? ' × '.$i->qty : '').($i->colors ? ' ('.$i->colors.')' : ''))->implode('، '),
             'shipping' => (int) $o->shipping_fee,
             'discount' => (int) $o->discount + $o->offCode(),
             'discount_why' => implode('، ', array_filter([

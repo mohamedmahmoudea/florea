@@ -92,7 +92,8 @@ class StorePagesTest extends TestCase
         $this->assertSame('https://schema.org/InStock', $ld['offers']['availability']);
         $this->assertSame($p->lead_days, $ld['offers']['deliveryLeadTime']['value']);
         $this->assertStringContainsString('<p class="pdp-made">بيتنفذ بالطلب، وبيجهز في حوالي '.StorePages::days($p->lead_days, 'ar').'</p>', $html);
-        $this->assertStringContainsString("availability: \"{$ld['offers']['availability']}\"", File::get(base_path('../assets/js/product.js')));
+        // the same words in the store's own code, which has a second one for a product whose sizes all ran out
+        $this->assertStringContainsString('availability: `https://schema.org/${sizesOf(p) && !p.sizes.some(s => s.ok) ? "OutOfStock" : "InStock"}`', File::get(base_path('../assets/js/product.js')));
         // the preload asks for the same file the first photo will pick
         $this->assertSame(1, substr_count($html, 'rel="preload" as="image"'));
         preg_match('/imagesrcset="([^"]*)" imagesizes="([^"]*)"/', $html, $preload);

@@ -9,7 +9,7 @@
       <div class="grid rel-grid" id="rel-grid">
 @foreach ($related as $r)
         <article class="card"><div class="card-media"><a class="card-img" href="{{ $link($r) }}" tabindex="-1" aria-hidden="true"><img src="{{ $small($r['images'][0]) }}" alt="{{ StorePages::alt($r, $lang) }}" loading="lazy" width="800" height="1000"></a></div>
-          <div class="card-body"><span class="card-cat">{{ $categories[$r['cat']][$lang] }}</span><h3><a href="{{ $link($r) }}">{{ $r[$lang] }}</a></h3><div class="card-buy"><span class="price">{!! StorePages::money($r['price'], $lang) !!}</span></div></div></article>
+          <div class="card-body"><span class="card-cat">{{ $categories[$r['cat']][$lang] }}</span><h3><a href="{{ $link($r) }}">{{ $r[$lang] }}</a></h3><div class="card-buy"><span class="price">{!! StorePages::priceOf($r, $lang, old: false) !!}</span></div></div></article>
 @endforeach
       </div>
     </div>

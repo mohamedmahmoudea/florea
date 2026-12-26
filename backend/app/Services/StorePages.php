@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Services\Family\FamilyLooks;
 use App\Services\Family\FamilyShops;
 use App\Services\Family\FamilyView;
+use App\Support\Dimensions;
 use App\Support\Fmt;
 use App\Support\IndexNow;
 use App\Support\Merchant\FeedPhoto;
@@ -413,8 +414,17 @@ class StorePages
 
     private function productLine(array $p): string
     {
-        return "- [{$this->line($p['ar'])}]({$this->url($p['id'])}): {$p['price']} EGP"
-            .($p['old'] ? " (بدل {$p['old']})" : '').'. '.$this->line($p['dAr']);
+        $sizes = implode('، ', array_map(function (array $z) {
+            $dims = Dimensions::text($z['dims'] ?? null);
+
+            return $this->line($z['ar']).($dims !== '' ? " ({$dims})" : '').($z['ok'] ? " {$z['price']} EGP" : ' غير متوفر');
+        }, $p['sizes'] ?? []));
+        $dims = $sizes === '' ? Dimensions::text($p['dims'] ?? null) : '';
+
+        return "- [{$this->line($p['ar'])}]({$this->url($p['id'])}): ".($sizes !== '' ? 'من ' : '')."{$p['price']} EGP"
+            .($p['old'] ? " (بدل {$p['old']})" : '').'. '.$this->line($p['dAr'])
+            .($sizes !== '' ? " المقاسات: {$sizes}." : '').($dims !== '' ? " الأبعاد: {$dims}." : '')
+            .(isset($p['customSize']) ? ' وممكن يتطلب بمقاس خاص.' : '');
     }
 
     /**
@@ -808,18 +818,42 @@ class StorePages
             'productID' => $p['id'],
             'sku' => $p['id'],
             'brand' => ['@type' => 'Brand', 'name' => $brand],
-            'offers' => $p['price'] > 0 ? [
-                '@type' => 'Offer',
-                'url' => $url,
-                'price' => $p['price'],
-                'priceCurrency' => 'EGP',
-                // Google does not read MadeToOrder. InStock is its word for "can be ordered now"; the making time is said here and on the page
-                'availability' => 'https://schema.org/InStock',
-                'deliveryLeadTime' => ['@type' => 'QuantitativeValue', 'value' => $p['leadDays'], 'unitCode' => 'DAY'],
-                'itemCondition' => 'https://schema.org/NewCondition',
-                'seller' => ['@id' => $this->store().'/#store'], // the OnlineStore block both templates carry (ld-store)
-            ] : null,
+            'offers' => $p['price'] > 0 ? $this->offers($p, $url, $lang) : null,
         ]);
+    }
+
+    /** One offer, or one for each size under what they start and end at. @return array<string, mixed> */
+    private function offers(array $p, string $url, string $lang): array
+    {
+        $offer = fn (int $price, int $days, bool $ok = true) => [
+            '@type' => 'Offer',
+            'url' => $url,
+            'price' => $price,
+            'priceCurrency' => 'EGP',
+            // Google does not read MadeToOrder. InStock is its word for "can be ordered now"; the making time is said here and on the page
+            'availability' => 'https://schema.org/'.($ok ? 'InStock' : 'OutOfStock'),
+            'deliveryLeadTime' => ['@type' => 'QuantitativeValue', 'value' => $days, 'unitCode' => 'DAY'],
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'seller' => ['@id' => $this->store().'/#store'], // the OnlineStore block both templates carry (ld-store)
+        ];
+        if (! isset($p['sizes'])) {
+            return $offer($p['price'], $p['leadDays']);
+        }
+        [$low, $high] = self::span($p);
+
+        return [
+            '@type' => 'AggregateOffer', 'url' => $url, 'lowPrice' => $low, 'highPrice' => $high, 'priceCurrency' => 'EGP', 'offerCount' => count($p['sizes']),
+            'availability' => 'https://schema.org/'.(MerchantFeed::open($p) ? 'InStock' : 'OutOfStock'),
+            'offers' => array_map(fn (array $z) => ['name' => $p[$lang].' - '.$z[$lang], 'sku' => $p['id'].'-'.$z['id']] + $offer($z['price'], $z['lead'], $z['ok']), $p['sizes']),
+        ];
+    }
+
+    /** The lowest and the highest price of the sizes that can be ordered, or of all of them when none can. @return array{0: int, 1: int} */
+    private static function span(array $p): array
+    {
+        $ok = array_column(array_filter($p['sizes'], fn ($z) => $z['ok']), 'price') ?: array_column($p['sizes'], 'price');
+
+        return [min($ok), max($ok)];
     }
 
     /** @return array<string, mixed> */
@@ -956,6 +990,25 @@ class StorePages
     public static function money(int $n, string $lang = 'ar'): string
     {
         return $lang === 'en' ? "<bdi>EGP\u{A0}".number_format($n).'</bdi>' : "<bdi>\u{200F}".Fmt::num($n)."\u{A0}ج.م.\u{200F}</bdi>";
+    }
+
+    /** What a card or a page says a product costs: «يبدأ من …» or the range when its sizes differ. Same as priceHTML() in common.js. */
+    public static function priceOf(array $p, string $lang, bool $old = true, bool $both = false): string
+    {
+        $one = ($both ? self::price($p['price'], $lang) : self::money($p['price'], $lang)).($old && $p['old'] ? '<s>'.self::money($p['old'], $lang).'</s>' : '');
+        [$low, $high] = isset($p['sizes']) ? self::span($p) : [0, 0];
+        if ($low === $high) {
+            return $one;
+        }
+        if (($p['priceView'] ?? '') !== 'range') {
+            return '<small class="from">'.trans('store.from', [], $lang).'</small> '.$one;
+        }
+
+        return '<bdi class="range">'.match (true) {
+            $lang === 'en' => "EGP\u{A0}".number_format($low).' – '.number_format($high),
+            $both => number_format($low).' – '.number_format($high).' ج.م. <small aria-hidden="true">('.Fmt::num($low).' – '.Fmt::num($high).')</small>',
+            default => Fmt::num($low).' – '."\u{200F}".Fmt::num($high)."\u{A0}ج.م.\u{200F}",
+        }.'</bdi>';
     }
 
     /** The product page's price: Latin digits, then the Arabic ones. Same as priceBoth() in common.js. */

@@ -84,10 +84,11 @@ class ReportController extends Controller
     {
         $pieces = DB::transaction(function () {
             $pieces = (int) OrderItem::query()->costable()->sum('qty');
-            $ids = OrderItem::query()->costable()->distinct()->pluck('product_id');
-            Product::withTrashed()->whereIn('id', $ids)->pluck('cost', 'id')->each(
-                fn (int $cost, string $id) => OrderItem::query()->where('product_id', $id)->whereNull('unit_cost')->update(['unit_cost' => $cost])
-            );
+            // one cost for each product, or for each of its sizes
+            foreach (OrderItem::query()->costable()->selectRaw('product_id, size_id, MAX(id) as id')->groupBy('product_id', 'size_id')->pluck('id') as $id) {
+                $line = OrderItem::query()->findOrFail($id);
+                OrderItem::query()->costable()->where('product_id', $line->product_id)->where('size_id', $line->size_id)->update(['unit_cost' => $line->currentCost()]);
+            }
 
             return $pieces;
         });

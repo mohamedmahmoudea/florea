@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSize;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class ProductNeeds
 {
     public const LABELS = [
-        'price' => 'من غير سعر', 'photo' => 'من غير صورة', 'cost' => 'من غير تكلفة', 'text' => 'من غير وصف', 'english' => 'ناقصها الإنجليزي',
+        'price' => 'من غير سعر', 'photo' => 'من غير صورة', 'cost' => 'من غير تكلفة', 'text' => 'من غير وصف', 'english' => 'ناقصها الإنجليزي', 'stock' => 'فيها مقاس قرب يخلص',
     ];
 
     public static function has(mixed $need): bool
@@ -28,11 +29,18 @@ final class ProductNeeds
         match ($need) {
             'price' => $query->where('price', '<', 1),
             'photo' => $query->whereJsonLength('images', 0),
-            'cost' => $query->whereNull('cost'),
+            'cost' => self::noCost($query),
+            'stock' => $query->where('sizes_on', true)->whereHas('sizes', fn ($q) => $q->where('available', true)->where('stock', '<=', ProductSize::LOW_STOCK)),
             'text' => $query->whereRaw("TRIM(desc_ar) = ''"),
             // empty, or the Arabic copied into it
             'english' => $query->whereRaw("(TRIM(name_en) = '' OR TRIM(desc_en) = '' OR name_en = name_ar OR desc_en = desc_ar)"),
         };
+    }
+
+    /** Without a cost of its own, unless it is sold in sizes that all have theirs. @param Builder<Product> $query */
+    public static function noCost(Builder $query): void
+    {
+        $query->whereNull('cost')->where(fn (Builder $q) => $q->where('sizes_on', false)->orWhereDoesntHave('sizes')->orWhereHas('sizes', fn ($z) => $z->whereNull('cost')));
     }
 
     /** Switched on, in a category that is switched on. @param Builder<Product> $query */

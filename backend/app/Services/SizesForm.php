@@ -43,6 +43,11 @@ class SizesForm
             ? array_intersect_key($z, array_flip($names)) + (($z['discount'] ?? null) === 'own' ? [] : ['discount_percent' => null]) + $clean($z)
             : [], (array) $request->input('sizes', []))]);
 
+        // switched on, a blank row appeared, switched off again: nobody would find what is wrong in a row that is folded away
+        if (! $request->boolean('sizes_on')) {
+            $request->merge(['sizes' => array_filter($request->input('sizes'), fn ($z) => array_filter([$z['id'] ?? null, $z['name_ar'] ?? null, $z['price'] ?? null]) !== [])]);
+        }
+
         // sold in sizes only: the product's own price is not asked for, and starts as the cheapest
         $prices = array_filter(array_column($request->input('sizes'), 'price'), fn ($p) => is_numeric($p) && $p > 0);
         if ($request->boolean('sizes_on') && $prices !== [] && trim((string) $request->input('price')) === '') {
@@ -191,10 +196,11 @@ class SizesForm
      */
     public static function take(Request $request, array &$data): ?array
     {
-        $sizes = array_values($data['sizes'] ?? []);
         $default = $request->input('size_default');
-        foreach (array_keys($data['sizes'] ?? []) as $n => $key) {
-            $sizes[$n]['is_default'] = $default !== null && (string) $key === (string) $default;
+        $sizes = [];
+        // in the order they were sent: the validated list puts a size that has no id yet after the ones that do
+        foreach (array_keys(array_intersect_key((array) $request->input('sizes', []), $data['sizes'] ?? [])) as $key) {
+            $sizes[] = ['is_default' => $default !== null && (string) $key === (string) $default] + $data['sizes'][$key];
         }
         $dims = $data['dims'] ?? [];
         $custom = $data['custom'] ?? [];

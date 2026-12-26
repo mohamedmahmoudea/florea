@@ -95,6 +95,8 @@
     <article class="oitem">
       <header><strong>{{ $it->name_snapshot }}</strong><bdi class="muted">× {{ Fmt::num($it->qty) }}</bdi></header>
       @if ($it->kind === 'custom' && ! empty($it->spec['text']))<p>{{ $it->spec['text'] }}</p>@endif
+      @if ($it->size)<p><span class="muted">المقاس:</span> {{ $it->sizeLine() }}</p>@endif
+      @if ($it->sizeNotes() !== '')<p><span class="muted">ملاحظات المقاس:</span> {{ $it->sizeNotes() }}</p>@endif
       @if (! empty($it->colors))<p><span class="muted">الألوان:</span> {{ $it->colors }}</p>@endif
       @if (! empty($it->spec['colors']))<p><span class="muted">الألوان:</span> {{ implode('، ', $it->spec['colors']) }}</p>@endif
       @if (! empty($it->spec['occ']))<p><span class="muted">المناسبة:</span> {{ $it->spec['occ'] }}</p>@endif

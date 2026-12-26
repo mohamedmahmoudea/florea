@@ -47,7 +47,7 @@
     <li class="cost" data-cost data-price="{{ $p->salePrice() }}">
       <label class="cost__pick" data-js hidden><input type="checkbox" data-pick aria-label="حدد {{ $p->name_ar }}"></label>
       <span class="ph">@if ($img)<img src="{{ $img }}" alt="" loading="lazy" width="56" height="70">@endif</span>
-      <span class="cost__name"><b>{{ $p->name_ar }}</b><small>{{ $p->category?->name_ar }} · بيتباع بـ {{ Fmt::money($p->salePrice()) }}</small></span>
+      <span class="cost__name"><b>{{ $p->name_ar }}</b><small>{{ $p->category?->name_ar }} · {{ $p->sized() ? 'مقاسات، من' : 'بيتباع بـ' }} {{ Fmt::money($p->salePrice()) }}</small></span>
       <span class="cost__field"><label for="c-{{ $p->id }}" class="sr">تكلفة {{ $p->name_ar }}</label><input type="text" id="c-{{ $p->id }}" name="costs[{{ $p->id }}]" value="{{ old('costs.'.$p->id) }}" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="التكلفة" data-number data-cost-input @if ($bad) aria-invalid="true" @endif></span>
       <span class="cost__margin" data-margin aria-live="polite"></span>
       @if ($bad)<p class="field-error" role="alert">{{ $bad }}</p>@endif

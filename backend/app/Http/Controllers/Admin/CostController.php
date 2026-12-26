@@ -28,7 +28,7 @@ class CostController extends Controller
     {
         $f = $this->filters($request);
         $words = ProductSearch::words($f['q']);
-        $all = $this->without($f['hidden'] !== '')->with('category')->orderBy('sort')->orderBy('id')->get();
+        $all = $this->without($f['hidden'] !== '')->with(['category', 'sizes'])->orderBy('sort')->orderBy('id')->get();
         $found = $all->filter(fn (Product $p) => ($f['cat'] === '' || $p->category_id === $f['cat']) && ProductSearch::matches($p, $words))->values();
         // what was saved leaves the list, so the page it was on may be gone
         $page = min(max(1, $request->integer('page')), max(1, (int) ceil($found->count() / self::PER_PAGE)));
@@ -79,7 +79,9 @@ class CostController extends Controller
             return tap($query, fn (Builder $q) => ProductNeeds::apply($q, 'cost'));
         }
 
-        return $query->whereNull('cost')->whereNotIn('id', tap(Product::query()->select('id'), fn (Builder $q) => ProductNeeds::onSale($q)));
+        ProductNeeds::noCost($query);
+
+        return $query->whereNotIn('id', tap(Product::query()->select('id'), fn (Builder $q) => ProductNeeds::onSale($q)));
     }
 
     /** @return array{q: string, cat: string, hidden: string} */

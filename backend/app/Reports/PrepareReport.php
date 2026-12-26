@@ -24,15 +24,16 @@ final class PrepareReport
             ->orderByDesc('rush')->orderBy('due_date')->orderBy('id')->get();
     }
 
-    /** The same piece in the same colours is one row, wherever it was ordered. @return list<array<string, mixed>> */
+    /** The same piece in the same size and colours is one row, wherever it was ordered. @return list<array<string, mixed>> */
     public static function rows(?Collection $orders = null): array
     {
         $rows = [];
         foreach ($orders ?? self::orders() as $o) {
             foreach ($o->items as $i) {
                 $colors = $i->colorsLine();
-                $row = &$rows[($i->product_id ?? 'custom:'.$i->name_snapshot).'|'.$colors];
-                $row ??= ['product' => $i->name_snapshot, 'colors' => $colors, 'qty' => 0, 'sure' => 0, 'waiting' => 0, 'due' => $o->due_date, 'rush' => null, 'codes' => []];
+                $name = self::name($i);
+                $row = &$rows[($i->product_id ?? 'custom:'.$i->name_snapshot).'|'.($i->size ? $i->size_id.$name : '').'|'.$colors];
+                $row ??= ['product' => $name, 'colors' => $colors, 'qty' => 0, 'sure' => 0, 'waiting' => 0, 'due' => $o->due_date, 'rush' => null, 'codes' => []];
                 $row['qty'] += $i->qty;
                 $row[$o->status === OrderStatus::New ? 'waiting' : 'sure'] += $i->qty;
                 $row['due'] = min($row['due'], $o->due_date);
@@ -98,12 +99,18 @@ final class PrepareReport
         ]);
     }
 
+    /** The piece, its size, and what was written with a special one: whoever makes it needs all three. */
+    private static function name(OrderItem $i): string
+    {
+        return $i->fullName().(($notes = $i->sizeNotes()) !== '' ? ' - ملاحظات المقاس: '.$notes : '');
+    }
+
     /** «بوكيه توليب × 2 (وردي) كارت: «…» + صورة»: all it takes to make it. */
     private static function piece(OrderItem $i): string
     {
         $colors = $i->colorsLine();
 
-        return $i->name_snapshot.($i->qty > 1 ? ' × '.$i->qty : '').($colors !== '' ? ' ('.$colors.')' : '')
+        return self::name($i).($i->qty > 1 ? ' × '.$i->qty : '').($colors !== '' ? ' ('.$colors.')' : '')
             .(! empty($i->spec['occ']) ? ' - '.$i->spec['occ'] : '')
             .($i->card_text ? ' - كارت: «'.$i->card_text.'»' : '').($i->photo_path ? ' - معاه صورة' : '');
     }

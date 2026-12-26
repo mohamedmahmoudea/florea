@@ -18,7 +18,7 @@
     var on = function () { return f.elements.discount_on.value === "1"; };
     function show() {
       root.querySelector("[data-percent]").hidden = !on();
-      var z = window.FA.sizesFrom ? window.FA.sizesFrom() : null; // sold in sizes: the price on the site is the cheapest of them (sizes.js)
+      var z = typeof FA !== "undefined" && FA.sizesFrom ? FA.sizesFrom() : null; // sold in sizes: the price on the site is the cheapest of them (sizes.js)
       var p = whole(price), d = on() ? whole(pct) : null, bad = d !== null && (d < 1 || d > +pct.dataset.max);
       box.hidden = (z === null ? !p : !z) || bad;
       if (box.hidden) return;

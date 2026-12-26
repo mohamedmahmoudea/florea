@@ -37,7 +37,8 @@ final class MerchantFeed
                 'image_link' => $photos[0],
                 'additional_image_link' => array_slice($photos, 1),
                 // made when it is ordered: «in stock» is the files' word for "can be ordered now", as on the page (productLd)
-                'availability' => 'in stock',
+                // (a product in sizes is one item at its lowest price: the store's id, and the one measure.js sends, is the product's)
+                'availability' => self::open($p) ? 'in stock' : 'out of stock',
                 ...FeedXml::prices((int) $p['price'], $p['old'] === null ? null : (int) $p['old']),
                 'condition' => 'new',
                 'brand' => (string) config('florea.brand_ar'),
@@ -48,5 +49,11 @@ final class MerchantFeed
         }
 
         return $items;
+    }
+
+    /** Can it be ordered now: always, unless it is sold in sizes that all ran out. @param array<string, mixed> $p */
+    public static function open(array $p): bool
+    {
+        return ! isset($p['sizes']) || isset($p['customSize']) || in_array(true, array_column($p['sizes'], 'ok'), true);
     }
 }

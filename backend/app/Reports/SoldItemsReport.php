@@ -74,7 +74,7 @@ final class SoldItemsReport
                 yield [
                     'date' => $order->created_at,
                     'code' => $order->code,
-                    'name' => $item->name_snapshot,
+                    'name' => $item->fullName(),
                     'colors' => $item->colors,
                     'qty' => $item->qty,
                     'price' => (int) $item->unit_price,

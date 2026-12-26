@@ -56,7 +56,7 @@ final class OrderInvoice
             ],
             'items' => $order->items->map(fn (OrderItem $i) => [
                 'title' => $i->name_snapshot,
-                'detail' => self::colors($i),
+                'detail' => self::detail($i),
                 'qty' => $i->qty,
                 'price' => $i->unit_price,
                 'total' => $i->unit_price === null ? null : $i->unit_price * $i->qty,
@@ -73,10 +73,12 @@ final class OrderInvoice
         ];
     }
 
-    private static function colors(OrderItem $i): ?string
+    private static function detail(OrderItem $i): ?string
     {
-        $colors = $i->colorsLine();
-
-        return $colors !== '' ? 'الألوان: '.$colors : null;
+        return implode(' · ', array_filter([
+            ($size = $i->sizeLine()) !== '' ? 'المقاس: '.$size : null,
+            ($notes = $i->sizeNotes()) !== '' ? 'ملاحظات المقاس: '.$notes : null,
+            ($colors = $i->colorsLine()) !== '' ? 'الألوان: '.$colors : null,
+        ])) ?: null;
     }
 }

@@ -96,6 +96,11 @@ class Product extends Model
         $price = $this->salePrice();
         $cost = ($size = $this->fromSize()) ? $size->unitCost() : $this->cost;
 
+        return self::marginOf($price, $cost);
+    }
+
+    public static function marginOf(int $price, ?int $cost): ?float
+    {
         return $cost === null || $price < 1 ? null : round(($price - $cost) / $price * 100, 1);
     }
 

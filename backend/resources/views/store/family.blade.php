@@ -21,7 +21,7 @@
 <div class="grid col-grid" data-ids="{{ implode(',', array_column($mine, 'id')) }}">
 @foreach ($mine as $p)
 <article class="card"><div class="card-media"><a class="card-img" href="{{ $link($p) }}" tabindex="-1" aria-hidden="true"><img src="{{ $small($p['images'][0]) }}" alt="{{ StorePages::alt($p, $lang) }}" width="800" height="1000"></a></div>
-<div class="card-body"><span class="card-cat">{{ $categories[$p['cat']][$lang] }}</span><h3><a href="{{ $link($p) }}">{{ $p[$lang] }}</a></h3><div class="card-buy"><span class="price">{!! StorePages::money($p['price'], $lang) !!}@if ($p['old'])<s>{!! StorePages::money($p['old'], $lang) !!}</s>@endif</span></div></div></article>
+<div class="card-body"><span class="card-cat">{{ $categories[$p['cat']][$lang] }}</span><h3><a href="{{ $link($p) }}">{{ $p[$lang] }}</a></h3><div class="card-buy"><span class="price">{!! StorePages::priceOf($p, $lang) !!}</span></div></div></article>
 @endforeach
 </div>
 @endif

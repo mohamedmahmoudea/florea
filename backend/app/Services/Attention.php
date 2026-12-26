@@ -7,6 +7,7 @@ use App\Mail\ShopMails;
 use App\Models\MailLog;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Setting;
 use App\Reports\Words;
 use App\Support\OrderFilters;
@@ -36,7 +37,7 @@ final class Attention
     private const LEVELS = [
         'orders_new' => self::URGENT, 'orders_late' => self::URGENT, 'orders_price' => self::URGENT,
         'mail_off' => self::URGENT, 'mail_failed' => self::URGENT, 'whatsapp' => self::URGENT, 'product_price' => self::URGENT,
-        'product_photo' => self::MISSING, 'product_cost' => self::MISSING, 'product_text' => self::MISSING, 'product_english' => self::MISSING, 'instagram' => self::MISSING,
+        'size_stock' => self::MISSING, 'product_photo' => self::MISSING, 'product_cost' => self::MISSING, 'product_text' => self::MISSING, 'product_english' => self::MISSING, 'instagram' => self::MISSING,
     ];
 
     /** @return array{shown: list<array{key: string, level: string, count: int, title: string, why: string, button: string, url: string}>, snoozed: int} */
@@ -130,6 +131,7 @@ final class Attention
             // the number the shop was first set up with belongs to nobody
             'whatsapp' => fn () => $when(in_array((string) Setting::current()->whatsapp, ['', '201000000000'], true)),
             'product_price' => fn () => $products('price'),
+            'size_stock' => fn () => $products('stock'),
             'product_photo' => fn () => $products('photo'),
             'product_cost' => fn () => $products('cost'),
             'product_text' => fn () => $products('text'),
@@ -149,6 +151,7 @@ final class Attention
             'mail_failed' => [Words::count($n, 'ميل واحد ماوصلش', 'ميلين ماوصلوش', 'ميلات ماوصلتش', 'ميل ماوصلش').' في آخر 7 أيام', 'ممكن عميل يكون مستني تأكيد طلبه. شوف السبب وكلّمه.', 'شوف السبب', 'mails?log=failed#h-log'],
             'whatsapp' => ['رقم الواتساب مش مكتوب', 'أزرار الواتساب في المتجر مش بتوصّل العميل ليك.', 'اكتب الرقم', 'settings#whatsapp'],
             'product_price' => [Words::products($n).' من غير سعر', 'ظاهرة في المتجر، والعميل مايعرفش هيدفع كام.', 'حط السعر', 'products?need=price'],
+            'size_stock' => ['مقاس قرب يخلص في '.Words::products($n), 'فاضل منه '.ProductSize::LOW_STOCK.' أو أقل. لو خلص بيظهر للعميل «غير متوفر».', 'شوف المقاسات', 'products?need=stock'],
             'product_photo' => [Words::products($n).' من غير صورة', 'المتجر مش بيعرض منتج من غير صورة، حتى لو متعلّم «ظاهر».', 'ضيف الصور', 'products?need=photo'],
             'product_cost' => [Words::products($n).' من غير تكلفة', 'أرباحك ناقصة لحد ما تكتب القطعة بتتكلف عليك كام.', 'اكتب التكلفة', 'costs'],
             'product_text' => [Words::products($n).' من غير وصف', 'العميل بيشتري من الوصف، وجوجل بيلاقي المنتج بيه.', 'اكتب الوصف', 'products?need=text'],

@@ -21,7 +21,7 @@ class PopupController extends Controller
         return view('admin.popup', [
             'tab' => 'more',
             'p' => Popup::normalize(Setting::current()->popup),
-            'products' => Product::query()->with('category')->orderBy('sort')->orderBy('id')->get(['id', 'name_ar', 'price', 'old_price', 'discount_percent', 'visible', 'category_id']),
+            'products' => Product::query()->with(['category', 'sizes'])->orderBy('sort')->orderBy('id')->get(['id', 'name_ar', 'price', 'old_price', 'discount_percent', 'visible', 'category_id', 'sizes_on']),
         ]);
     }
 
@@ -56,7 +56,7 @@ class PopupController extends Controller
                     $v->errors()->add('title_ar', 'اكتب عنوان النافذة بالعربي.');
                 }
                 // every line is a product with a real discount: the bag and the order charge exactly what the list says
-                $real = Product::query()->whereIn('id', $items)->where('visible', true)->get()->filter(fn ($p) => $p->struckPrice() !== null)->count();
+                $real = Product::query()->whereIn('id', $items)->where('visible', true)->with('sizes')->get()->filter(fn ($p) => $p->struckPrice() !== null)->count();
                 if (count($items) > Popup::MAX_ITEMS) {
                     $v->errors()->add('items', 'اختار لحد '.Popup::MAX_ITEMS.' عروض بس.');
                 } elseif ($real !== count($items)) {

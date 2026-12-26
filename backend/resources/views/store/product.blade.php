@@ -1,6 +1,7 @@
 {{-- Same markup and text as renderProduct() in assets/js/product.js, which takes over once the page loads. $t: lang/{ar,en}/store.php --}}
 @php
     use App\Services\StorePages;
+    use App\Support\Dimensions;
     $many = count($p['images']) > 1;
     $small = fn ($src) => preg_replace('/-800\.webp$/', '-400.webp', $src);
     $category = $categories[$p['cat']][$lang];
@@ -29,9 +30,28 @@
 <div class="pdp-info">
 <p class="eyebrow dark">{{ $category }}</p>
 <div class="pdp-title"><h1>{{ $p[$lang] }}</h1></div>
-<p class="price pdp-price">{!! StorePages::price($p['price'], $lang) !!}@if ($p['old'])<s>{!! StorePages::money($p['old'], $lang) !!}</s>@endif</p>
+<p class="price pdp-price">{!! StorePages::priceOf($p, $lang, both: true) !!}</p>
 <p class="pdp-made">{{ str_replace(':days', StorePages::days($p['leadDays'], $lang), $t['made']) }}</p>
 <p class="muted pdp-desc">{{ StorePages::description($p, $lang) }}</p>
+@if (isset($p['sizes']))
+<div class="dims"><b>{{ $t['sizes'] }}</b><dl>
+@foreach ($p['sizes'] as $z)
+<div><dt>{{ $z[$lang] }}@if (($d = Dimensions::text($z['dims'] ?? null, $lang)) !== '') <bdi>({{ $d }})</bdi>@endif</dt><dd>@if ($z['ok']){!! StorePages::money($z['price'], $lang) !!}@if ($z['old']) <s>{!! StorePages::money($z['old'], $lang) !!}</s>@endif @else{{ $t['out'] }}@endif</dd></div>
+@endforeach
+</dl></div>
+@elseif ($rows = Dimensions::rows($p['dims'] ?? null, $lang))
+<div class="dims"><b>{{ $t['dims'] }}</b><dl>
+@foreach ($rows as $side => $value)
+<div><dt>{{ $side }}</dt><dd><bdi>{{ $value }}</bdi></dd></div>
+@endforeach
+</dl></div>
+@endif
+@if (isset($p['customSize']))
+<p class="muted"><b>{{ $t['custom'] }}</b> {{ $t['custom_text'] }}</p>
+@endif
+@if (isset($p['hand']))
+<p class="hand-note">{{ $p['hand'][$lang] }}</p>
+@endif
 <div class="faq-list pdp-acc">
 <details open><summary>{{ $t['order'] }}<i></i></summary><div class="faq-a"><ul class="pdp-notes"><li>{{ $t['handmade'] }}</li><li>{{ str_replace(':percent', $percent, $t['deposit']) }}</li></ul></div></details>
 <details><summary>{{ $t['shipping'] }}<i></i></summary><div class="faq-a"><p>{{ $t['shipping_text'] }}</p><p>{{ str_replace(':days', StorePages::days($p['leadDays'], $lang), $t['time_text']) }}</p></div></details>

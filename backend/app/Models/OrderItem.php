@@ -17,10 +17,13 @@ class OrderItem extends Model
         return ['spec' => 'array', 'unit_price' => 'int', 'unit_cost' => 'int', 'qty' => 'int', 'size' => 'array', 'size_id' => 'int', 'stock_taken' => 'int'];
     }
 
-    /** Placed before its product had a cost: «الأرباح» can copy today's onto it. */
+    /** Placed before its product, or its size, had a cost: «الأرباح» can copy today's onto it (currentCost). Never a special size. */
     public function scopeCostable(Builder $query): void
     {
-        $query->whereNull('unit_cost')->whereIn('product_id', Product::withTrashed()->whereNotNull('cost')->select('id'));
+        $query->whereNull('unit_cost')->where(fn (Builder $q) => $q
+            ->whereIn('size_id', ProductSize::withTrashed()->whereNotNull('cost')->select('id'))
+            ->orWhere(fn (Builder $q) => $q->whereIn('product_id', Product::withTrashed()->whereNotNull('cost')->select('id'))
+                ->where(fn (Builder $q) => $q->whereNull('size')->orWhereNotNull('size_id'))));
     }
 
     /** The colours as the dashboard and the invoice show them: the typed text, else the builder's picks. */

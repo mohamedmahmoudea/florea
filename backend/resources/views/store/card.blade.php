@@ -8,4 +8,4 @@
     $link = $home.StorePages::FOLDER.'/'.$p['id'].'.html';
 @endphp
 <article class="card"><div class="card-media"><a class="card-img" href="{{ $link }}" tabindex="-1" aria-hidden="true"><img src="{{ $small }}"{!! $srcset !!} alt="{{ StorePages::alt($p, $lang) }}" {!! $first ? 'fetchpriority="high"' : 'loading="lazy"' !!} width="800" height="1000"></a></div>
-<div class="card-body"><span class="card-cat">{{ $categories[$p['cat']][$lang] }}</span><h3><a href="{{ $link }}">{{ $p[$lang] }}</a></h3><div class="card-buy"><span class="price">{!! StorePages::money($p['price'], $lang) !!}@if ($p['old'])<s>{!! StorePages::money($p['old'], $lang) !!}</s>@endif</span></div></div></article>
+<div class="card-body"><span class="card-cat">{{ $categories[$p['cat']][$lang] }}</span><h3><a href="{{ $link }}">{{ $p[$lang] }}</a></h3><div class="card-buy"><span class="price">{!! StorePages::priceOf($p, $lang) !!}</span></div></div></article>

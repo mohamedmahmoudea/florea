@@ -10,6 +10,7 @@ use App\Services\Family\FamilyShops;
 use App\Services\Family\FamilySnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\UploadedFile;
@@ -35,15 +36,15 @@ class FeedAndSnapshotTest extends TestCase
         $this->assertSame('florea', $res->json('shop'));
         $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+0[23]:00$/', $res->json('generated_at'));
         $this->assertSame([[
-            'id' => 'bouquet-rose', 'title' => ['ar' => $p->name_ar, 'en' => $p->name_en],
+            'id' => 'bouquet-rose', 'title' => ['ar' => $p->name_ar, 'en' => $p->name_en], 'description' => ['ar' => $p->desc_ar, 'en' => $p->desc_en],
             'url' => ['ar' => 'https://floreahandmade.com/products/bouquet-rose.html', 'en' => 'https://floreahandmade.com/en/products/bouquet-rose.html'],
             'image' => 'https://floreahandmade.com/assets/img/products/bouquet-rose-400.webp',
             'price' => $p->price, 'old_price' => $p->old_price, 'currency' => 'EGP', 'available' => true,
             'category' => ['id' => 'bouquets', 'title' => ['ar' => $p->category->name_ar, 'en' => $p->category->name_en]],
             'kind' => 'handmade', 'images' => $res->json('products.0.images'), 'facts' => $res->json('products.0.facts'),
         ]], $res->json('products'));
-        // what it says is what the sister shops accept, to the last field
-        $this->assertSame($res->json('products.0'), FamilyShape::product($res->json('products.0'), 'florea'));
+        // what it says is what the sister shops accept, to the last field; the description is for Rafeeq alone
+        $this->assertSame(Arr::except($res->json('products.0'), 'description'), FamilyShape::product($res->json('products.0'), 'florea'));
     }
 
     public function test_the_feed_gives_the_photos_with_their_real_sizes_and_what_the_store_says(): void

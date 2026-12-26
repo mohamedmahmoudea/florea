@@ -39,6 +39,7 @@ final class Datasets
         'cancelled' => ['group' => 'sales', 'label' => 'الملغي والمرتجع', 'about' => 'الطلبات اللي اتلغت أو رجعت، والمكتوب عنها، واللي لسه مارجعش من فلوسها', 'unit' => ['طلب واحد', 'طلبين', 'طلبات', 'طلب']],
         'products' => ['group' => 'products', 'label' => 'المنتجات', 'about' => 'كل منتج اتباع منه كام وجاب كام', 'unit' => ['منتج واحد', 'منتجين', 'منتجات', 'منتج']],
         'prices' => ['group' => 'products', 'label' => 'قائمة الأسعار', 'about' => 'السعر وبعد الخصم والتكلفة والهامش، ظاهر ولا مخفي', 'unit' => ['منتج واحد', 'منتجين', 'منتجات', 'منتج'], 'period' => false],
+        'sizes' => ['group' => 'products', 'label' => 'المقاسات', 'about' => 'كل مقاس اتباع منه كام ورجع كام، وتكلفته وربحه والباقي منه', 'unit' => ['مقاس واحد', 'مقاسين', 'مقاسات', 'مقاس']],
         'categories' => ['group' => 'products', 'label' => 'الفئات', 'about' => 'منتجات كل فئة ومبيعاتها', 'unit' => ['فئة واحدة', 'فئتين', 'فئات', 'فئة']],
         'customers' => ['group' => 'customers', 'label' => 'العملاء', 'about' => 'اللي طلبوا في الفترة: كام مرة وبكام', 'unit' => ['عميل واحد', 'عميلين', 'عملاء', 'عميل']],
         'accounts' => ['group' => 'customers', 'label' => 'حسابات الموقع', 'about' => 'كل اللي عملوا حساب، واشتروا بكام في الفترة', 'unit' => ['حساب واحد', 'حسابين', 'حسابات', 'حساب']],
@@ -72,6 +73,7 @@ final class Datasets
             'cancelled' => CancelledReport::make($period),
             'products' => ProductsReport::make($period, []),
             'prices' => PriceListReport::make(),
+            'sizes' => SizesReport::make($period),
             'categories' => CategoriesReport::make($period),
             'customers' => CustomersReport::make($period, []),
             'accounts' => CustomersReport::make($period, ['accounts' => '1']),
@@ -101,7 +103,9 @@ final class Datasets
             'cancelled' => $orders()->whereIn('status', OrderStatus::DEAD)->count(),
             // a deleted product that sold in the period is still listed
             'products' => Product::withTrashed()->where(fn ($q) => $q->whereNull('deleted_at')->orWhereIn('id', $lines()->whereNotNull('order_items.product_id')->select('order_items.product_id')))->count(),
-            'prices' => Product::query()->count(),
+            // a product in sizes has a line for each of them
+            'prices' => Product::query()->withCount('sizes')->get(['id', 'sizes_on'])->sum(fn (Product $p) => $p->sizes_on ? max(1, $p->sizes_count) : 1),
+            'sizes' => SizesReport::count($period),
             'categories' => Category::query()->count() + ($lines()->whereNull('order_items.product_id')->exists() ? 1 : 0), // the custom gifts have a row of their own
             'customers' => $orders()->whereNotIn('status', OrderStatus::DEAD)->distinct()->count('phone'),
             'accounts' => Customer::query()->count(),

@@ -14,7 +14,7 @@ use App\Support\ProductNeeds;
 use App\Support\ProductSearch;
 use Illuminate\Support\Collection;
 
-/** «تقرير المنتجات»: prices today, and what each piece sold in the period, best sellers first. The shop makes to order, so there is no stock to count. */
+/** «تقرير المنتجات»: prices today, and what each piece sold in the period, best sellers first. A product in sizes is one row at its lowest price; its sizes are in SizesReport. */
 final class ProductsReport
 {
     /** @param array<string, string> $filters cat, discount (on|off), need, q: as the products page filters, its search box included */
@@ -26,7 +26,7 @@ final class ProductsReport
         $need = ProductNeeds::has($filters['need'] ?? '') ? $filters['need'] : '';
         $sold = self::sold($period);
 
-        $products = Product::withTrashed()->with('category')
+        $products = Product::withTrashed()->with(['category', 'sizes'])
             ->when($need !== '', fn ($q) => $q->whereIn('id', tap(Product::query()->select('id'), fn ($w) => ProductNeeds::apply($w, $need))))
             ->orderBy('sort')->orderBy('id')->get()
             ->filter(fn (Product $p) => (! $p->trashed() || isset($sold[$p->id]))

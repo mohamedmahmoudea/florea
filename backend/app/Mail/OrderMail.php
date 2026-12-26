@@ -170,11 +170,13 @@ final class OrderMail extends Mailable
         return $this->order->items->map(fn (OrderItem $i) => [
             // what a customer typed for a custom gift stays out of his own email; what the dashboard typed is the shop's word
             'title' => $full || $i->kind !== 'custom' || ! $this->order->source->fromStore() ? $i->name_snapshot : trim('هدية مخصوصة '.(($c = Category::find($i->spec['type'] ?? '')) ? '('.$c->name_ar.')' : '')),
-            'detail' => $full ? (implode(' · ', array_filter([
+            // the size is the shop's own words; what was written with a special one is not
+            'detail' => implode(' · ', array_filter([($size = $i->sizeLine()) !== '' ? 'المقاس: '.$size : null, ...($full ? [
+                $i->sizeNotes() !== '' ? 'ملاحظات المقاس: '.$i->sizeNotes() : null,
                 $i->colors ?: implode('، ', (array) ($i->spec['colors'] ?? [])),
                 $i->card_text ? 'الكارت: «'.$i->card_text.'»' : null,
                 $i->photo_path ? 'معاه صورة للبرواز' : null,
-            ])) ?: null) : null,
+            ] : [])])) ?: null,
             'qty' => (int) $i->qty,
             'amount' => $i->unit_price === null ? 'السعر لسه' : $brand->money($i->unit_price * $i->qty),
         ])->all();

@@ -108,7 +108,7 @@
       brand: { "@type": "Brand", name: window.FLOREA.brand[L()] }
     };
     if (typeof p.price === "number" && p.price > 0)
-      ld.offers = { "@type": "Offer", url, price: p.price, priceCurrency: "EGP", availability: `https://schema.org/${sizesOf(p) && !p.sizes.some(s => s.ok) ? "OutOfStock" : "InStock"}`, deliveryLeadTime: { "@type": "QuantitativeValue", value: p.leadDays, unitCode: "DAY" }, itemCondition: "https://schema.org/NewCondition", seller: { "@id": absUrl("#store") } };
+      ld.offers = { "@type": "Offer", url, price: p.price, priceCurrency: "EGP", availability: `https://schema.org/${sizesOf(p) && !p.customSize && !p.sizes.some(s => s.ok) ? "OutOfStock" : "InStock"}`, deliveryLeadTime: { "@type": "QuantitativeValue", value: p.leadDays, unitCode: "DAY" }, itemCondition: "https://schema.org/NewCondition", seller: { "@id": absUrl("#store") } };
     let s = document.getElementById("ld-product");
     if (!s) { s = document.createElement("script"); s.type = "application/ld+json"; s.id = "ld-product"; document.head.appendChild(s); }
     s.textContent = JSON.stringify(ld).replace(/</g, "\\u003c");
